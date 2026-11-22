@@ -233,7 +233,7 @@ namespace Polyclinic
             }
         }
 
-        // Підрахунок загальної кількості пропущених талонів (пацієнт не прийшов)
+        // Підрахунок загальної кількості пропущених талонів (порожнє сховище -> 0)
         static int CountMissedTickets(bool[] attended, int count)
         {
             if (count <= 0)

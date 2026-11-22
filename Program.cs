@@ -38,8 +38,7 @@ namespace Polyclinic
                 {
                     case "1": PrintValues(values, valuesCount); Pause(); break;
                     case "2":
-                        double newValue = ReadDouble("Введіть тривалість прийому (хв, 1..240): ", 1, 240);
-                        AddValue(values, ref valuesCount, newValue, Capacity);
+                        AddTicket(ids, ticketNumbers, patientNames, specialtyIds, rooms, dates, times, attended, ref ticketCount, ref nextId, Capacity);
                         Pause();
                         break;
                     case "3": ShowAbout(); Pause(); break;
@@ -59,6 +58,10 @@ namespace Polyclinic
                         Pause();
                         break;
                     case "8": RunReferenceDemo(); Pause(); break;
+                    case "9":
+                        SeedTickets(ids, ticketNumbers, patientNames, specialtyIds, rooms, dates, times, attended, ref ticketCount, ref nextId, Capacity);
+                        Pause();
+                        break;
                     case "0": running = false; ShowGoodbye(); break;
                     default: ShowInvalidChoice(); Pause(); break;
                 }
@@ -70,16 +73,116 @@ namespace Polyclinic
         {
             Console.WriteLine("=== Поліклініка ===");
             Console.WriteLine("Користувач: реєстратор_1");
-            Console.WriteLine("1 — показати всі значення (час прийому, хв)");
-            Console.WriteLine("2 — додати значення");
+            Console.WriteLine("1 — показати всі записи (талони до лікаря)");
+            Console.WriteLine("2 — додати запис (талон до лікаря)");
             Console.WriteLine("3 — довідка про програму");
             Console.WriteLine("4 — табулювання показників (таблиця)");
             Console.WriteLine("5 — зведена таблиця талонів за спеціальностями та днями");
-            Console.WriteLine("6 — показати статистику");
-            Console.WriteLine("7 — видалити значення за номером");
+            Console.WriteLine("6 — показати статистику (тривалість прийому)");
+            Console.WriteLine("7 — видалити значення тривалості за номером");
             Console.WriteLine("8 — демонстрація: значимий і посилальний типи");
+            Console.WriteLine("9 — заповнити сховище тестовими даними (6 талонів)");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
+        }
+
+        // Додавання нового талона до лікаря в паралельні масиви
+        static void AddTicket(
+            int[] ids,
+            string[] ticketNumbers,
+            string[] patientNames,
+            int[] specialtyIds,
+            string[] rooms,
+            DateTime[] dates,
+            string[] times,
+            bool[] attended,
+            ref int count,
+            ref int nextId,
+            int capacity)
+        {
+            if (count >= capacity)
+            {
+                Console.WriteLine("Сховище заповнене, видаліть щось зайве.");
+                return;
+            }
+
+            string ticketNumber = ReadText("Номер талона (наприклад, Т-101): ");
+            string patientName = ReadText("Прізвище пацієнта: ");
+            int specialtyId = ReadInt("Код спеціальності лікаря (1–10): ", 1, 10);
+            string room = ReadText("Кабінет (наприклад, 204): ");
+            DateTime date = ReadDate("Дата прийому (дд.мм.рррр): ");
+            string time = ReadTime("Час прийому (гг:хх): ");
+            bool isAttended = ReadBool("Чи прийшов пацієнт (так/ні): ");
+
+            ids[count] = nextId;
+            ticketNumbers[count] = ticketNumber;
+            patientNames[count] = patientName;
+            specialtyIds[count] = specialtyId;
+            rooms[count] = room;
+            dates[count] = date;
+            times[count] = time;
+            attended[count] = isAttended;
+
+            count++;
+            nextId++;
+
+            Console.WriteLine($"Додано талон №{ids[count - 1]} ({ticketNumber}) для пацієнта {patientName}.");
+        }
+
+        // Заповнення сховища 6 готовими тестовими записами без запитань
+        static void SeedTickets(
+            int[] ids,
+            string[] ticketNumbers,
+            string[] patientNames,
+            int[] specialtyIds,
+            string[] rooms,
+            DateTime[] dates,
+            string[] times,
+            bool[] attended,
+            ref int count,
+            ref int nextId,
+            int capacity)
+        {
+            string[] demoNumbers = { "Т-101", "Т-102", "Т-103", "Т-104", "Т-105", "Т-106" };
+            string[] demoPatients = { "Коваленко", "Шевченко", "Бондаренко", "Мельник", "Ткаченко", "Савченко" };
+            int[] demoSpecialties = { 1, 2, 1, 3, 2, 1 };
+            string[] demoRooms = { "101", "205", "101", "312", "205", "101" };
+            DateTime[] demoDates =
+            {
+                new DateTime(2026, 11, 20),
+                new DateTime(2026, 11, 20),
+                new DateTime(2026, 11, 21),
+                new DateTime(2026, 11, 21),
+                new DateTime(2026, 11, 22),
+                new DateTime(2026, 11, 22)
+            };
+            string[] demoTimes = { "09:00", "09:30", "10:15", "11:00", "12:30", "14:00" };
+            bool[] demoAttended = { true, false, false, true, false, true };
+
+            int added = 0;
+            for (int i = 0; i < demoNumbers.Length; i++)
+            {
+                if (count >= capacity)
+                {
+                    Console.WriteLine("Сховище заповнене: частину тестових записів не додано.");
+                    break;
+                }
+
+                ids[count] = nextId;
+                ticketNumbers[count] = demoNumbers[i];
+                patientNames[count] = demoPatients[i];
+                specialtyIds[count] = demoSpecialties[i];
+                rooms[count] = demoRooms[i];
+                dates[count] = demoDates[i];
+                times[count] = demoTimes[i];
+                attended[count] = demoAttended[i];
+
+                count++;
+                nextId++;
+                added++;
+            }
+
+            Console.WriteLine($"Додано тестових записів: {added}. Усього в сховищі: {count}.");
         }
 
         // Додавання значення до масиву зі зміною лічильника через ref

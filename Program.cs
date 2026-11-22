@@ -13,7 +13,19 @@ namespace Polyclinic
 
             const int Capacity = 100;
             double[] values = new double[Capacity];
-            int count = 0;
+            int valuesCount = 0;
+
+            // Паралельні масиви для головної сутності «Талон до лікаря»
+            int[] ids = new int[Capacity];
+            string[] ticketNumbers = new string[Capacity];
+            string[] patientNames = new string[Capacity];
+            int[] specialtyIds = new int[Capacity];
+            string[] rooms = new string[Capacity];
+            DateTime[] dates = new DateTime[Capacity];
+            string[] times = new string[Capacity];
+            bool[] attended = new bool[Capacity];
+            int ticketCount = 0;
+            int nextId = 1;
 
             bool running = true;
             while (running)
@@ -24,25 +36,25 @@ namespace Polyclinic
 
                 switch (choice)
                 {
-                    case "1": PrintValues(values, count); Pause(); break;
+                    case "1": PrintValues(values, valuesCount); Pause(); break;
                     case "2":
                         double newValue = ReadDouble("Введіть тривалість прийому (хв, 1..240): ", 1, 240);
-                        AddValue(values, ref count, newValue, Capacity);
+                        AddValue(values, ref valuesCount, newValue, Capacity);
                         Pause();
                         break;
                     case "3": ShowAbout(); Pause(); break;
                     case "4": ShowCostTable(); Pause(); break;
                     case "5": ShowWorkloadTable(); Pause(); break;
-                    case "6": ShowStatistics(values, count); Pause(); break;
+                    case "6": ShowStatistics(values, valuesCount); Pause(); break;
                     case "7":
-                        if (count <= 0)
+                        if (valuesCount <= 0)
                         {
                             Console.WriteLine("Масив порожній, видаляти нічого.");
                         }
                         else
                         {
                             int number = ReadInt($"Введіть номер елемента для видалення (1..{Capacity}): ", 1, Capacity);
-                            RemoveAt(values, ref count, number - 1);
+                            RemoveAt(values, ref valuesCount, number - 1);
                         }
                         Pause();
                         break;
@@ -414,6 +426,80 @@ namespace Polyclinic
                 }
 
                 return value;
+            }
+        }
+
+        // Безпечне введення непорожнього рядка
+        static string ReadText(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = (Console.ReadLine() ?? "").Trim();
+                if (!string.IsNullOrWhiteSpace(input))
+                {
+                    return input;
+                }
+
+                Console.WriteLine("Помилка: рядок не може бути порожнім. Спробуйте ще раз.");
+            }
+        }
+
+        // Безпечне введення дати у форматі дд.мм.рррр
+        static DateTime ReadDate(string prompt)
+        {
+            string[] formats = { "dd.MM.yyyy", "d.M.yyyy" };
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = (Console.ReadLine() ?? "").Trim();
+
+                if (DateTime.TryParseExact(input, formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date))
+                {
+                    return date;
+                }
+
+                Console.WriteLine("Помилка: введіть дату у форматі дд.мм.рррр (наприклад, 22.11.2026).");
+            }
+        }
+
+        // Безпечне введення часу у форматі гг:хх
+        static string ReadTime(string prompt)
+        {
+            string[] formats = { "HH:mm", "H:mm" };
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = (Console.ReadLine() ?? "").Trim();
+
+                if (DateTime.TryParseExact(input, formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedTime))
+                {
+                    return parsedTime.ToString("HH:mm", CultureInfo.InvariantCulture);
+                }
+
+                Console.WriteLine("Помилка: введіть час у форматі гг:хх (наприклад, 09:30).");
+            }
+        }
+
+        // Безпечне введення логічної відповіді (так/ні)
+        static bool ReadBool(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = (Console.ReadLine() ?? "").Trim().ToLowerInvariant();
+
+                if (input == "так" || input == "т" || input == "yes" || input == "y")
+                {
+                    return true;
+                }
+
+                if (input == "ні" || input == "н" || input == "no" || input == "n")
+                {
+                    return false;
+                }
+
+                Console.WriteLine("Помилка: введіть «так» або «ні».");
             }
         }
     }

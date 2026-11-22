@@ -36,7 +36,10 @@ namespace Polyclinic
 
                 switch (choice)
                 {
-                    case "1": PrintValues(values, valuesCount); Pause(); break;
+                    case "1":
+                        PrintTickets(ids, ticketNumbers, patientNames, specialtyIds, rooms, dates, times, attended, ticketCount);
+                        Pause();
+                        break;
                     case "2":
                         AddTicket(ids, ticketNumbers, patientNames, specialtyIds, rooms, dates, times, attended, ref ticketCount, ref nextId, Capacity);
                         Pause();
@@ -183,6 +186,91 @@ namespace Polyclinic
             }
 
             Console.WriteLine($"Додано тестових записів: {added}. Усього в сховищі: {count}.");
+        }
+
+        // Виведення всіх талонів таблицею та підсумкової величини під нею
+        static void PrintTickets(
+            int[] ids,
+            string[] ticketNumbers,
+            string[] patientNames,
+            int[] specialtyIds,
+            string[] rooms,
+            DateTime[] dates,
+            string[] times,
+            bool[] attended,
+            int count)
+        {
+            if (count <= 0)
+            {
+                Console.WriteLine("Записів поки немає.");
+                return;
+            }
+
+            Console.WriteLine("=== Талони до лікаря ===");
+            Console.WriteLine($"{"№",4}  {"Талон",-10}{"Пацієнт",-18}{"Спец.",6}  {"Кабінет",-9}{"Дата",-12}{"Час",-7}{"Прийшов",8}");
+            Console.WriteLine(new string('-', 76));
+
+            for (int i = 0; i < count; i++)
+            {
+                string mark = attended[i] ? "так" : "ні";
+                Console.WriteLine($"{ids[i],4}  {ticketNumbers[i],-10}{patientNames[i],-18}{specialtyIds[i],6}  {rooms[i],-9}{dates[i],-12:dd.MM.yyyy}{times[i],-7}{mark,8}");
+            }
+
+            Console.WriteLine(new string('-', 76));
+            Console.WriteLine($"\nЗаписів: {count}.");
+
+            int missedTotal = CountMissedTickets(attended, count);
+            Console.WriteLine($"Пропущено талонів усього: {missedTotal}.");
+
+            // Деталізація пропущених талонів за кодом спеціальності (без колекцій/LINQ)
+            for (int spec = 1; spec <= 10; spec++)
+            {
+                int missedBySpec = CountMissedBySpecialty(specialtyIds, attended, count, spec);
+                if (missedBySpec > 0)
+                {
+                    Console.WriteLine($"  Код спеціальності {spec}: пропущено {missedBySpec}.");
+                }
+            }
+        }
+
+        // Підрахунок загальної кількості пропущених талонів (пацієнт не прийшов)
+        static int CountMissedTickets(bool[] attended, int count)
+        {
+            if (count <= 0)
+            {
+                return 0;
+            }
+
+            int missed = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (!attended[i])
+                {
+                    missed++;
+                }
+            }
+
+            return missed;
+        }
+
+        // Підрахунок пропущених талонів для конкретного коду спеціальності
+        static int CountMissedBySpecialty(int[] specialtyIds, bool[] attended, int count, int specialtyId)
+        {
+            if (count <= 0)
+            {
+                return 0;
+            }
+
+            int missed = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (specialtyIds[i] == specialtyId && !attended[i])
+                {
+                    missed++;
+                }
+            }
+
+            return missed;
         }
 
         // Додавання значення до масиву зі зміною лічильника через ref

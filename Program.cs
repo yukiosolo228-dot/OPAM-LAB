@@ -54,6 +54,10 @@ namespace Polyclinic
                         DeleteTicket(ids, ticketNumbers, patientNames, specialtyIds, rooms, dates, times, attended, ref ticketCount);
                         Pause();
                         break;
+                    case "6":
+                        ShowTicketSummary(ids, specialtyIds, attended, ticketCount);
+                        Pause();
+                        break;
                     case "7":
                         SeedTickets(ids, ticketNumbers, patientNames, specialtyIds, rooms, dates, times, attended, ref ticketCount, ref nextId, Capacity);
                         Pause();
@@ -77,6 +81,7 @@ namespace Polyclinic
             Console.WriteLine("3 — знайти запис за умовою");
             Console.WriteLine("4 — змінити запис за номером");
             Console.WriteLine("5 — видалити запис за номером");
+            Console.WriteLine("6 — підсумки за всіма записами");
             Console.WriteLine("7 — заповнити сховище тестовими даними (6 талонів)");
             Console.WriteLine("8 — довідка про програму");
             Console.WriteLine("9 — табулювання показників (таблиця)");
@@ -610,6 +615,95 @@ namespace Polyclinic
 
             count--;
             Console.WriteLine($"Талон №{id} видалено. Лишилося записів: {count}.");
+        }
+
+        // Виведення підсумків за всіма записами (Рівень Б)
+        static void ShowTicketSummary(int[] ids, int[] specialtyIds, bool[] attended, int count)
+        {
+            if (!TryCalculateTicketSummary(
+                ids,
+                specialtyIds,
+                attended,
+                count,
+                out int totalCount,
+                out int missedCount,
+                out int minSpecialty,
+                out int minRecordId,
+                out int maxSpecialty,
+                out int maxRecordId,
+                out double averageSpecialty))
+            {
+                Console.WriteLine("Підсумки недоступні: сховище порожнє.");
+                return;
+            }
+
+            Console.WriteLine("=== Підсумки за талонами ===");
+            Console.WriteLine($"Кількість записів:                 {totalCount}");
+            Console.WriteLine($"Пропущено талонів (не прийшов):    {missedCount}");
+            Console.WriteLine($"Найменший код спеціальності:       {minSpecialty} (запис №{minRecordId})");
+            Console.WriteLine($"Найбільший код спеціальності:      {maxSpecialty} (запис №{maxRecordId})");
+            Console.WriteLine($"Середній код спеціальності:        {averageSpecialty:F2}");
+        }
+
+        // Обчислення всіх підсумків за один прохід масиву з поверненням через out-параметри
+        static bool TryCalculateTicketSummary(
+            int[] ids,
+            int[] specialtyIds,
+            bool[] attended,
+            int count,
+            out int totalCount,
+            out int missedCount,
+            out int minSpecialty,
+            out int minRecordId,
+            out int maxSpecialty,
+            out int maxRecordId,
+            out double averageSpecialty)
+        {
+            if (count <= 0)
+            {
+                totalCount = 0;
+                missedCount = 0;
+                minSpecialty = 0;
+                minRecordId = 0;
+                maxSpecialty = 0;
+                maxRecordId = 0;
+                averageSpecialty = 0;
+                return false;
+            }
+
+            totalCount = count;
+            missedCount = attended[0] ? 0 : 1;
+            minSpecialty = specialtyIds[0];
+            minRecordId = ids[0];
+            maxSpecialty = specialtyIds[0];
+            maxRecordId = ids[0];
+            long sumSpecialty = specialtyIds[0];
+
+            for (int i = 1; i < count; i++)
+            {
+                if (!attended[i])
+                {
+                    missedCount++;
+                }
+
+                int spec = specialtyIds[i];
+                sumSpecialty += spec;
+
+                if (spec < minSpecialty)
+                {
+                    minSpecialty = spec;
+                    minRecordId = ids[i];
+                }
+
+                if (spec > maxSpecialty)
+                {
+                    maxSpecialty = spec;
+                    maxRecordId = ids[i];
+                }
+            }
+
+            averageSpecialty = (double)sumSpecialty / count;
+            return true;
         }
 
         // Повідомлення про невірний вибір

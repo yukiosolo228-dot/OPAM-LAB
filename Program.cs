@@ -12,8 +12,6 @@ namespace Polyclinic
             Console.InputEncoding = Encoding.UTF8;
 
             const int Capacity = 100;
-            double[] values = new double[Capacity];
-            int valuesCount = 0;
 
             // Паралельні масиви для головної сутності «Талон до лікаря»
             int[] ids = new int[Capacity];
@@ -44,27 +42,17 @@ namespace Polyclinic
                         AddTicket(ids, ticketNumbers, patientNames, specialtyIds, rooms, dates, times, attended, ref ticketCount, ref nextId, Capacity);
                         Pause();
                         break;
-                    case "3": ShowAbout(); Pause(); break;
-                    case "4": ShowCostTable(); Pause(); break;
-                    case "5": ShowWorkloadTable(); Pause(); break;
-                    case "6": ShowStatistics(values, valuesCount); Pause(); break;
-                    case "7":
-                        if (valuesCount <= 0)
-                        {
-                            Console.WriteLine("Масив порожній, видаляти нічого.");
-                        }
-                        else
-                        {
-                            int number = ReadInt($"Введіть номер елемента для видалення (1..{Capacity}): ", 1, Capacity);
-                            RemoveAt(values, ref valuesCount, number - 1);
-                        }
+                    case "3":
+                        SearchTicketsMenu(ids, ticketNumbers, patientNames, specialtyIds, rooms, dates, times, attended, ticketCount);
                         Pause();
                         break;
-                    case "8": RunReferenceDemo(); Pause(); break;
-                    case "9":
+                    case "7":
                         SeedTickets(ids, ticketNumbers, patientNames, specialtyIds, rooms, dates, times, attended, ref ticketCount, ref nextId, Capacity);
                         Pause();
                         break;
+                    case "8": ShowAbout(); Pause(); break;
+                    case "9": ShowCostTable(); Pause(); break;
+                    case "10": ShowWorkloadTable(); Pause(); break;
                     case "0": running = false; ShowGoodbye(); break;
                     default: ShowInvalidChoice(); Pause(); break;
                 }
@@ -78,13 +66,11 @@ namespace Polyclinic
             Console.WriteLine("Користувач: реєстратор_1");
             Console.WriteLine("1 — показати всі записи (талони до лікаря)");
             Console.WriteLine("2 — додати запис (талон до лікаря)");
-            Console.WriteLine("3 — довідка про програму");
-            Console.WriteLine("4 — табулювання показників (таблиця)");
-            Console.WriteLine("5 — зведена таблиця талонів за спеціальностями та днями");
-            Console.WriteLine("6 — показати статистику (тривалість прийому)");
-            Console.WriteLine("7 — видалити значення тривалості за номером");
-            Console.WriteLine("8 — демонстрація: значимий і посилальний типи");
-            Console.WriteLine("9 — заповнити сховище тестовими даними (6 талонів)");
+            Console.WriteLine("3 — знайти запис за умовою");
+            Console.WriteLine("7 — заповнити сховище тестовими даними (6 талонів)");
+            Console.WriteLine("8 — довідка про програму");
+            Console.WriteLine("9 — табулювання показників (таблиця)");
+            Console.WriteLine("10 — зведена таблиця талонів за спеціальностями та днями");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -207,13 +193,11 @@ namespace Polyclinic
             }
 
             Console.WriteLine("=== Талони до лікаря ===");
-            Console.WriteLine($"{"№",4}  {"Талон",-10}{"Пацієнт",-18}{"Спец.",6}  {"Кабінет",-9}{"Дата",-12}{"Час",-7}{"Прийшов",8}");
-            Console.WriteLine(new string('-', 76));
+            PrintTicketTableHeader();
 
             for (int i = 0; i < count; i++)
             {
-                string mark = attended[i] ? "так" : "ні";
-                Console.WriteLine($"{ids[i],4}  {ticketNumbers[i],-10}{patientNames[i],-18}{specialtyIds[i],6}  {rooms[i],-9}{dates[i],-12:dd.MM.yyyy}{times[i],-7}{mark,8}");
+                PrintTicketRow(ids[i], ticketNumbers[i], patientNames[i], specialtyIds[i], rooms[i], dates[i], times[i], attended[i]);
             }
 
             Console.WriteLine(new string('-', 76));
@@ -273,144 +257,166 @@ namespace Polyclinic
             return missed;
         }
 
-        // Додавання значення до масиву зі зміною лічильника через ref
-        static void AddValue(double[] values, ref int count, double newValue, int capacity)
+        // Виведення шапки таблиці талонів
+        static void PrintTicketTableHeader()
         {
-            if (count >= capacity)
-            {
-                Console.WriteLine("Масив заповнений, місця більше немає.");
-                return;
-            }
-
-            values[count] = newValue;
-            count++;
-            Console.WriteLine($"Значення {newValue:F1} додано. Усього записів: {count}.");
+            Console.WriteLine($"{"№",4}  {"Талон",-10}{"Пацієнт",-18}{"Спец.",6}  {"Кабінет",-9}{"Дата",-12}{"Час",-7}{"Прийшов",8}");
+            Console.WriteLine(new string('-', 76));
         }
 
-        // Видалення елемента за індексом зі зсувом решти вліво
-        static void RemoveAt(double[] values, ref int count, int index)
+        // Виведення одного рядка таблиці талонів
+        static void PrintTicketRow(
+            int id,
+            string ticketNumber,
+            string patientName,
+            int specialtyId,
+            string room,
+            DateTime date,
+            string time,
+            bool isAttended)
         {
-            if (index < 0 || index >= count)
-            {
-                Console.WriteLine("Помилка: неправильний номер елемента. Видалення не виконано.");
-                return;
-            }
-
-            double removed = values[index];
-            for (int i = index; i < count - 1; i++)
-            {
-                values[i] = values[i + 1];
-            }
-
-            count--;
-            Console.WriteLine($"Елемент №{index + 1} ({removed:F1}) видалено. Залишилось записів: {count}.");
+            string mark = isAttended ? "так" : "ні";
+            Console.WriteLine($"{id,4}  {ticketNumber,-10}{patientName,-18}{specialtyId,6}  {room,-9}{date,-12:dd.MM.yyyy}{time,-7}{mark,8}");
         }
 
-        // Виведення вмісту масиву до count таблицею з номерами
-        static void PrintValues(double[] values, int count)
+        // Лінійний пошук індексу запису за його номером (повертає -1, якщо не знайдено)
+        static int FindIndexById(int[] ids, int count, int id)
         {
-            if (count <= 0)
-            {
-                Console.WriteLine("Масив порожній.");
-                return;
-            }
-
-            Console.WriteLine("=== Збережені значення (час прийому, хв) ===");
-            Console.WriteLine($"{"№",-6}{"Значення",12}");
-            Console.WriteLine(new string('-', 18));
-
             for (int i = 0; i < count; i++)
             {
-                Console.WriteLine($"{i + 1,-6}{values[i],12:F1}");
-            }
-        }
-
-        // Пошук найбільшого значення та його індексу через out-параметри
-        static bool TryFindMax(double[] values, int count, out double maxValue, out int maxIndex)
-        {
-            if (count <= 0)
-            {
-                maxValue = 0;
-                maxIndex = -1;
-                return false;
-            }
-
-            maxValue = values[0];
-            maxIndex = 0;
-
-            for (int i = 1; i < count; i++)
-            {
-                if (values[i] > maxValue)
+                if (ids[i] == id)
                 {
-                    maxValue = values[i];
-                    maxIndex = i;
+                    return i;
                 }
             }
 
-            return true;
+            return -1;
         }
 
-        // Обчислення суми та середнього значення через out-параметри
-        static void CalculateStatistics(double[] values, int count, out double sum, out double average)
+        // Підменю пошуку записів за умовою
+        static void SearchTicketsMenu(
+            int[] ids,
+            string[] ticketNumbers,
+            string[] patientNames,
+            int[] specialtyIds,
+            string[] rooms,
+            DateTime[] dates,
+            string[] times,
+            bool[] attended,
+            int count)
         {
-            sum = 0;
-            for (int i = 0; i < count; i++)
+            if (count <= 0)
             {
-                sum += values[i];
-            }
-
-            average = count > 0 ? sum / count : 0;
-        }
-
-        // Виведення статистики за масивом значень
-        static void ShowStatistics(double[] values, int count)
-        {
-            if (!TryFindMax(values, count, out double maxValue, out int maxIndex))
-            {
-                Console.WriteLine("Статистика недоступна: масив порожній.");
+                Console.WriteLine("Записів поки немає.");
                 return;
             }
 
-            CalculateStatistics(values, count, out double sum, out double average);
+            Console.WriteLine("=== Пошук талонів ===");
+            Console.WriteLine("1 — за частиною прізвища пацієнта");
+            Console.WriteLine("2 — за діапазоном коду спеціальності");
+            Console.Write("Ваш вибір: ");
+            string? subChoice = Console.ReadLine();
+            Console.WriteLine();
 
-            Console.WriteLine("=== Статистика тривалості прийому ===");
-            Console.WriteLine($"Кількість записів: {count}");
-            Console.WriteLine($"Сума:              {sum:F1} хв");
-            Console.WriteLine($"Середнє значення:  {average:F1} хв");
-            Console.WriteLine($"Найбільше:         {maxValue:F1} хв (номер у списку: {maxIndex + 1})");
-        }
-
-        // Спроба змінити значимий параметр без ref (змінюється лише копія)
-        static void TryChangeInt(int number)
-        {
-            number += 100;
-        }
-
-        // Зміна першого елемента масиву (масив передається за посиланням)
-        static void ChangeFirstElement(double[] array)
-        {
-            if (array.Length > 0)
+            switch (subChoice)
             {
-                array[0] += 100;
+                case "1":
+                    SearchTicketsByPatient(ids, ticketNumbers, patientNames, specialtyIds, rooms, dates, times, attended, count);
+                    break;
+                case "2":
+                    SearchTicketsBySpecialtyRange(ids, ticketNumbers, patientNames, specialtyIds, rooms, dates, times, attended, count);
+                    break;
+                default:
+                    ShowInvalidChoice();
+                    break;
             }
         }
 
-        // Демонстрація різниці між передаванням значимого типу та масиву
-        static void RunReferenceDemo()
+        // Пошук записів за частиною прізвища пацієнта
+        static void SearchTicketsByPatient(
+            int[] ids,
+            string[] ticketNumbers,
+            string[] patientNames,
+            int[] specialtyIds,
+            string[] rooms,
+            DateTime[] dates,
+            string[] times,
+            bool[] attended,
+            int count)
         {
-            Console.WriteLine("=== Демонстрація: значимий тип (int) vs посилальний (масив) ===");
+            string query = ReadText("Введіть частину прізвища пацієнта: ");
+            int found = 0;
 
-            int value = 15;
-            Console.WriteLine($"int до виклику TryChangeInt:        {value}");
-            TryChangeInt(value);
-            Console.WriteLine($"int після виклику TryChangeInt:     {value} (не змінився, бо передана копія)");
+            for (int i = 0; i < count; i++)
+            {
+                if (patientNames[i].Contains(query))
+                {
+                    if (found == 0)
+                    {
+                        Console.WriteLine($"=== Результати пошуку за \"{query}\" ===");
+                        PrintTicketTableHeader();
+                    }
 
-            Console.WriteLine();
+                    PrintTicketRow(ids[i], ticketNumbers[i], patientNames[i], specialtyIds[i], rooms[i], dates[i], times[i], attended[i]);
+                    found++;
+                }
+            }
 
-            double[] demoArray = { 15.0, 25.0, 35.0 };
-            Console.WriteLine($"array[0] до виклику ChangeFirstElement:    {demoArray[0]:F1}");
-            ChangeFirstElement(demoArray);
-            Console.WriteLine($"array[0] після виклику ChangeFirstElement: {demoArray[0]:F1} (змінився, бо передано посилання)");
+            if (found == 0)
+            {
+                Console.WriteLine("Записів за таким запитом не знайдено.");
+                return;
+            }
+
+            Console.WriteLine(new string('-', 76));
+            Console.WriteLine($"Знайдено записів: {found}.");
+        }
+
+        // Пошук записів за діапазоном коду спеціальності
+        static void SearchTicketsBySpecialtyRange(
+            int[] ids,
+            string[] ticketNumbers,
+            string[] patientNames,
+            int[] specialtyIds,
+            string[] rooms,
+            DateTime[] dates,
+            string[] times,
+            bool[] attended,
+            int count)
+        {
+            int from = ReadInt("Введіть нижню межу коду спеціальності (1–10): ", 1, 10);
+            int to = ReadInt("Введіть верхню межу коду спеціальності (1–10): ", 1, 10);
+
+            if (from > to)
+            {
+                Console.WriteLine("Помилка: нижня межа діапазону не може бути більшою за верхню.");
+                return;
+            }
+
+            int found = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (specialtyIds[i] >= from && specialtyIds[i] <= to)
+                {
+                    if (found == 0)
+                    {
+                        Console.WriteLine($"=== Талони з кодом спеціальності від {from} до {to} ===");
+                        PrintTicketTableHeader();
+                    }
+
+                    PrintTicketRow(ids[i], ticketNumbers[i], patientNames[i], specialtyIds[i], rooms[i], dates[i], times[i], attended[i]);
+                    found++;
+                }
+            }
+
+            if (found == 0)
+            {
+                Console.WriteLine($"Записів із кодом спеціальності в діапазоні {from}..{to} не знайдено.");
+                return;
+            }
+
+            Console.WriteLine(new string('-', 76));
+            Console.WriteLine($"Знайдено записів: {found}.");
         }
 
         // Повідомлення про невірний вибір

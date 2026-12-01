@@ -46,6 +46,14 @@ namespace Polyclinic
                         SearchTicketsMenu(ids, ticketNumbers, patientNames, specialtyIds, rooms, dates, times, attended, ticketCount);
                         Pause();
                         break;
+                    case "4":
+                        EditTicket(ids, ticketNumbers, patientNames, specialtyIds, rooms, dates, times, attended, ticketCount);
+                        Pause();
+                        break;
+                    case "5":
+                        DeleteTicket(ids, ticketNumbers, patientNames, specialtyIds, rooms, dates, times, attended, ref ticketCount);
+                        Pause();
+                        break;
                     case "7":
                         SeedTickets(ids, ticketNumbers, patientNames, specialtyIds, rooms, dates, times, attended, ref ticketCount, ref nextId, Capacity);
                         Pause();
@@ -67,6 +75,8 @@ namespace Polyclinic
             Console.WriteLine("1 — показати всі записи (талони до лікаря)");
             Console.WriteLine("2 — додати запис (талон до лікаря)");
             Console.WriteLine("3 — знайти запис за умовою");
+            Console.WriteLine("4 — змінити запис за номером");
+            Console.WriteLine("5 — видалити запис за номером");
             Console.WriteLine("7 — заповнити сховище тестовими даними (6 талонів)");
             Console.WriteLine("8 — довідка про програму");
             Console.WriteLine("9 — табулювання показників (таблиця)");
@@ -417,6 +427,189 @@ namespace Polyclinic
 
             Console.WriteLine(new string('-', 76));
             Console.WriteLine($"Знайдено записів: {found}.");
+        }
+
+        // Редагування запису за номером (порожній Enter залишає поле без змін)
+        static void EditTicket(
+            int[] ids,
+            string[] ticketNumbers,
+            string[] patientNames,
+            int[] specialtyIds,
+            string[] rooms,
+            DateTime[] dates,
+            string[] times,
+            bool[] attended,
+            int count)
+        {
+            if (count <= 0)
+            {
+                Console.WriteLine("Записів поки немає.");
+                return;
+            }
+
+            int id = ReadInt("Введіть номер запису для зміни: ", 1, int.MaxValue);
+            int index = FindIndexById(ids, count, id);
+            if (index == -1)
+            {
+                Console.WriteLine($"Запису №{id} не знайдено.");
+                return;
+            }
+
+            Console.WriteLine($"Редагування талона №{ids[index]} (порожній Enter — залишити без змін):");
+
+            Console.Write($"Номер талона [{ticketNumbers[index]}]: ");
+            string numberInput = (Console.ReadLine() ?? "").Trim();
+            if (numberInput.Length > 0)
+            {
+                ticketNumbers[index] = numberInput;
+            }
+
+            Console.Write($"Прізвище пацієнта [{patientNames[index]}]: ");
+            string patientInput = (Console.ReadLine() ?? "").Trim();
+            if (patientInput.Length > 0)
+            {
+                patientNames[index] = patientInput;
+            }
+
+            while (true)
+            {
+                Console.Write($"Код спеціальності лікаря (1–10) [{specialtyIds[index]}]: ");
+                string specInput = (Console.ReadLine() ?? "").Trim();
+                if (specInput.Length == 0)
+                {
+                    break;
+                }
+
+                if (int.TryParse(specInput, out int newSpec) && newSpec >= 1 && newSpec <= 10)
+                {
+                    specialtyIds[index] = newSpec;
+                    break;
+                }
+
+                Console.WriteLine("Помилка: введіть ціле число від 1 до 10 або натисніть Enter.");
+            }
+
+            Console.Write($"Кабінет [{rooms[index]}]: ");
+            string roomInput = (Console.ReadLine() ?? "").Trim();
+            if (roomInput.Length > 0)
+            {
+                rooms[index] = roomInput;
+            }
+
+            string[] dateFormats = { "dd.MM.yyyy", "d.M.yyyy" };
+            while (true)
+            {
+                Console.Write($"Дата прийому (дд.мм.рррр) [{dates[index]:dd.MM.yyyy}]: ");
+                string dateInput = (Console.ReadLine() ?? "").Trim();
+                if (dateInput.Length == 0)
+                {
+                    break;
+                }
+
+                if (DateTime.TryParseExact(dateInput, dateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime newDate))
+                {
+                    dates[index] = newDate;
+                    break;
+                }
+
+                Console.WriteLine("Помилка: введіть дату у форматі дд.мм.рррр або натисніть Enter.");
+            }
+
+            string[] timeFormats = { "HH:mm", "H:mm" };
+            while (true)
+            {
+                Console.Write($"Час прийому (гг:хх) [{times[index]}]: ");
+                string timeInput = (Console.ReadLine() ?? "").Trim();
+                if (timeInput.Length == 0)
+                {
+                    break;
+                }
+
+                if (DateTime.TryParseExact(timeInput, timeFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedTime))
+                {
+                    times[index] = parsedTime.ToString("HH:mm", CultureInfo.InvariantCulture);
+                    break;
+                }
+
+                Console.WriteLine("Помилка: введіть час у форматі гг:хх або натисніть Enter.");
+            }
+
+            while (true)
+            {
+                string currentAttended = attended[index] ? "так" : "ні";
+                Console.Write($"Чи прийшов пацієнт (так/ні) [{currentAttended}]: ");
+                string attInput = (Console.ReadLine() ?? "").Trim().ToLowerInvariant();
+                if (attInput.Length == 0)
+                {
+                    break;
+                }
+
+                if (attInput == "так" || attInput == "т" || attInput == "yes" || attInput == "y")
+                {
+                    attended[index] = true;
+                    break;
+                }
+
+                if (attInput == "ні" || attInput == "н" || attInput == "no" || attInput == "n")
+                {
+                    attended[index] = false;
+                    break;
+                }
+
+                Console.WriteLine("Помилка: введіть «так», «ні» або натисніть Enter.");
+            }
+
+            Console.WriteLine($"Талон №{ids[index]} оновлено.");
+        }
+
+        // Видалення запису за номером зі зсувом усіх паралельних масивів вліво
+        static void DeleteTicket(
+            int[] ids,
+            string[] ticketNumbers,
+            string[] patientNames,
+            int[] specialtyIds,
+            string[] rooms,
+            DateTime[] dates,
+            string[] times,
+            bool[] attended,
+            ref int count)
+        {
+            if (count <= 0)
+            {
+                Console.WriteLine("Сховище порожнє.");
+                return;
+            }
+
+            int id = ReadInt("Введіть номер запису для видалення: ", 1, int.MaxValue);
+            int index = FindIndexById(ids, count, id);
+            if (index == -1)
+            {
+                Console.WriteLine($"Запису №{id} немає.");
+                return;
+            }
+
+            Console.Write($"Видалити талон №{id} ({ticketNumbers[index]}, {patientNames[index]})? (так/ні): ");
+            string confirm = (Console.ReadLine() ?? "").Trim().ToLowerInvariant();
+            if (confirm != "так")
+            {
+                Console.WriteLine("Видалення скасовано.");
+                return;
+            }
+
+            for (int i = index; i < count - 1; i++)
+            {
+                ids[i] = ids[i + 1];
+                ticketNumbers[i] = ticketNumbers[i + 1];
+                patientNames[i] = patientNames[i + 1];
+                specialtyIds[i] = specialtyIds[i + 1];
+                rooms[i] = rooms[i + 1];
+                dates[i] = dates[i + 1];
+                times[i] = times[i + 1];
+                attended[i] = attended[i + 1];
+            }
+
+            count--;
+            Console.WriteLine($"Талон №{id} видалено. Лишилося записів: {count}.");
         }
 
         // Повідомлення про невірний вибір

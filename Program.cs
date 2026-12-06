@@ -17,6 +17,13 @@ namespace Polyclinic
         static int count = 0;
         static int nextId = 1;
 
+        const int CatCapacity = 20;
+        static readonly int[] catIds = new int[CatCapacity];
+        static readonly string[] catNames = new string[CatCapacity];
+        static readonly bool[] catActive = new bool[CatCapacity];
+        static int catCount = 0;
+        static int nextCatId = 1;
+
         static void Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
@@ -38,9 +45,8 @@ namespace Polyclinic
                     case "5": DeleteTicket(ref count); Pause(); break;
                     case "6": ShowTicketSummary(); Pause(); break;
                     case "7": SeedTickets(); Pause(); break;
-                    case "8": ShowAbout(); Pause(); break;
-                    case "9": ShowCostTable(); Pause(); break;
-                    case "10": ShowWorkloadTable(); Pause(); break;
+                    case "8": SpecialtiesMenu(); Pause(); break;
+                    case "9": ShowAbout(); Pause(); break;
                     case "0": running = false; Console.WriteLine("До побачення!"); break;
                     default: Console.WriteLine("Немає такого пункту. Спробуйте ще раз."); Pause(); break;
                 }
@@ -57,9 +63,8 @@ namespace Polyclinic
             Console.WriteLine("5 — видалити запис за номером");
             Console.WriteLine("6 — підсумки за всіма записами");
             Console.WriteLine("7 — заповнити тестовими даними (6 талонів)");
-            Console.WriteLine("8 — довідка про програму");
-            Console.WriteLine("9 — табулювання показників");
-            Console.WriteLine("10 — зведена таблиця завантаженості");
+            Console.WriteLine("8 — довідник спеціальностей");
+            Console.WriteLine("9 — довідка про програму");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -182,6 +187,97 @@ namespace Polyclinic
                 if (idArray[i] == id) return i;
             }
             return -1;
+        }
+
+        static int SpecialtyIndex(int id)
+        {
+            for (int i = 0; i < catCount; i++)
+            {
+                if (catIds[i] == id) return i;
+            }
+            return -1;
+        }
+
+        static string SpecialtyName(int id)
+        {
+            int idx = SpecialtyIndex(id);
+            return idx >= 0 ? catNames[idx] : "(невідома)";
+        }
+
+        static void SpecialtiesMenu()
+        {
+            Console.WriteLine("=== Довідник спеціальностей ===");
+            Console.WriteLine("1 — показати всі спеціальності\n2 — додати спеціальність\n3 — вимкнути / увімкнути спеціальність");
+            Console.Write("Ваш вибір: ");
+            string? choice = Console.ReadLine();
+            Console.WriteLine();
+
+            if (choice == "1") PrintSpecialties();
+            else if (choice == "2") AddSpecialty();
+            else if (choice == "3") ToggleSpecialty();
+            else Console.WriteLine("Немає такого пункту.");
+        }
+
+        static void PrintSpecialties()
+        {
+            if (catCount <= 0)
+            {
+                Console.WriteLine("Довідник спеціальностей порожній.");
+                return;
+            }
+
+            Console.WriteLine($"{"Код",4}  {"Назва",-22}{"Статус",-10}\n{new string('-', 38)}");
+            for (int i = 0; i < catCount; i++)
+            {
+                string status = catActive[i] ? "активна" : "вимкнена";
+                Console.WriteLine($"{catIds[i],4}  {catNames[i],-22}{status,-10}");
+            }
+        }
+
+        static void AddSpecialty()
+        {
+            if (catCount >= CatCapacity)
+            {
+                Console.WriteLine("Довідник заповнений.");
+                return;
+            }
+
+            string name = ReadText("Назва спеціальності: ");
+            for (int i = 0; i < catCount; i++)
+            {
+                if (catNames[i].ToLower() == name.ToLower())
+                {
+                    Console.WriteLine("Така спеціальність уже є в довіднику.");
+                    return;
+                }
+            }
+
+            catIds[catCount] = nextCatId++;
+            catNames[catCount] = name;
+            catActive[catCount] = true;
+            catCount++;
+            Console.WriteLine($"Додано спеціальність №{catIds[catCount - 1]}: {name}.");
+        }
+
+        static void ToggleSpecialty()
+        {
+            if (catCount <= 0)
+            {
+                Console.WriteLine("Довідник спеціальностей порожній.");
+                return;
+            }
+
+            PrintSpecialties();
+            int id = ReadInt("Код спеціальності для зміни статусу: ", 1, int.MaxValue);
+            int idx = SpecialtyIndex(id);
+            if (idx == -1)
+            {
+                Console.WriteLine("Спеціальності з таким кодом не знайдено.");
+                return;
+            }
+
+            catActive[idx] = !catActive[idx];
+            Console.WriteLine($"Спеціальність «{catNames[idx]}» тепер {(catActive[idx] ? "активна" : "вимкнена")}.");
         }
 
         static void SearchTicketsMenu()

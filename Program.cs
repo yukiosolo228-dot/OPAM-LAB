@@ -43,10 +43,11 @@ namespace Polyclinic
                     case "3": SearchTicketsMenu(); Pause(); break;
                     case "4": EditTicket(); Pause(); break;
                     case "5": DeleteTicket(ref count); Pause(); break;
-                    case "6": ShowTicketSummary(); Pause(); break;
-                    case "7": SeedTickets(); Pause(); break;
+                    case "6": ShowPivotTable(); Pause(); break;
+                    case "7": ShowTicketSummary(); Pause(); break;
                     case "8": SpecialtiesMenu(); Pause(); break;
-                    case "9": ShowAbout(); Pause(); break;
+                    case "9": SeedTickets(); Pause(); break;
+                    case "10": ShowAbout(); Pause(); break;
                     case "0": running = false; Console.WriteLine("До побачення!"); break;
                     default: Console.WriteLine("Немає такого пункту. Спробуйте ще раз."); Pause(); break;
                 }
@@ -61,10 +62,11 @@ namespace Polyclinic
             Console.WriteLine("3 — знайти запис за умовою");
             Console.WriteLine("4 — змінити запис за номером");
             Console.WriteLine("5 — видалити запис за номером");
-            Console.WriteLine("6 — підсумки за всіма записами");
-            Console.WriteLine("7 — заповнити тестовими даними (6 талонів)");
+            Console.WriteLine("6 — зведена таблиця (спеціальності × місяці)");
+            Console.WriteLine("7 — підсумки за всіма записами");
             Console.WriteLine("8 — довідник спеціальностей");
-            Console.WriteLine("9 — довідка про програму");
+            Console.WriteLine("9 — заповнити тестовими даними (6 талонів)");
+            Console.WriteLine("10 — довідка про програму");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -470,6 +472,80 @@ namespace Polyclinic
 
             avgSpec = (double)sumSpec / recordCount;
             return true;
+        }
+
+        static void ShowPivotTable()
+        {
+            if (catCount <= 0 || count <= 0)
+            {
+                Console.WriteLine("Недостатньо даних: заповніть довідник спеціальностей і талони.");
+                return;
+            }
+
+            Console.WriteLine("Режим зведеної таблиці:\n1 — кількість усіх талонів\n2 — кількість пропущених талонів");
+            int mode = ReadInt("Ваш вибір (1 або 2): ", 1, 2);
+            bool onlyMissed = mode == 2;
+
+            int[,] grid = BuildGrid(onlyMissed);
+            PrintPivotTable(grid, onlyMissed);
+        }
+
+        static int[,] BuildGrid(bool onlyMissed)
+        {
+            int[,] grid = new int[catCount, 12];
+            for (int k = 0; k < count; k++)
+            {
+                int row = SpecialtyIndex(specialtyIds[k]);
+                int col = dates[k].Month - 1;
+                if (row >= 0 && col >= 0 && col < 12)
+                {
+                    if (!onlyMissed || !attended[k])
+                    {
+                        grid[row, col]++;
+                    }
+                }
+            }
+            return grid;
+        }
+
+        static void PrintPivotTable(int[,] grid, bool onlyMissed)
+        {
+            int rows = grid.GetLength(0);
+            int cols = grid.GetLength(1);
+            string[] months = { "Січ", "Лют", "Бер", "Кві", "Тра", "Чер", "Лип", "Сер", "Вер", "Жов", "Лис", "Гру" };
+
+            Console.WriteLine(onlyMissed ? "\n=== Зведена таблиця: пропущені талони ===" : "\n=== Зведена таблиця: усі талони ===");
+            Console.Write($"{"Спеціальність",-18}");
+            for (int j = 0; j < cols; j++) Console.Write($"{months[j],4}");
+            Console.WriteLine($"{"Разом",7}\n{new string('-', 18 + cols * 4 + 7)}");
+
+            int[] colTotals = new int[cols];
+            int grandTotal = 0;
+
+            for (int i = 0; i < rows; i++)
+            {
+                int rowTotal = 0;
+                Console.Write($"{catNames[i],-18}");
+                for (int j = 0; j < cols; j++)
+                {
+                    Console.Write($"{grid[i, j],4}");
+                    rowTotal += grid[i, j];
+                    colTotals[j] += grid[i, j];
+                }
+                Console.WriteLine($"{rowTotal,7}");
+                grandTotal += rowTotal;
+            }
+
+            Console.WriteLine(new string('-', 18 + cols * 4 + 7));
+            Console.Write($"{"Разом",-18}");
+            int sumColTotals = 0;
+            for (int j = 0; j < cols; j++)
+            {
+                Console.Write($"{colTotals[j],4}");
+                sumColTotals += colTotals[j];
+            }
+            Console.WriteLine($"{grandTotal,7}");
+            Console.WriteLine($"\nПеревірка: сума підсумків рядків = {grandTotal}, сума підсумків стовпців = {sumColTotals} ({(grandTotal == sumColTotals ? "збігаються" : "помилка")}).");
         }
 
         static void Pause()

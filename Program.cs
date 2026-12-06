@@ -565,53 +565,6 @@ namespace Polyclinic
             Console.WriteLine("Підсумкова величина: кількість пропущених талонів.");
         }
 
-        static void ShowCostTable()
-        {
-            double start = ReadDouble("Початкова кількість пацієнтів (1..50): ", 1, 50);
-            double end = ReadDouble($"Кінцева кількість пацієнтів ({start}..100): ", start, 100);
-            double step = ReadDouble("Крок (0.5..20): ", 0.5, 20);
-
-            Console.WriteLine($"\n{"Пацієнтів",-14}{"Час (хв)",12}\n{new string('-', 26)}");
-            for (double x = start; x <= end + 1e-9; x += step)
-            {
-                double time = x * 15.0 * (1.0 + 0.05 * x);
-                Console.WriteLine($"{x,-14:F1}{time,12:F1}");
-            }
-        }
-
-        static void ShowWorkloadTable()
-        {
-            int rows = ReadInt("Кількість спеціальностей (1..15): ", 1, 15);
-            int cols = ReadInt("Кількість днів (1..10): ", 1, 10);
-            int[,] table = new int[rows, cols];
-            Random rand = new Random();
-            int[] colSums = new int[cols];
-            int grandTotal = 0;
-
-            Console.Write($"\n{"Лікар",-10}");
-            for (int c = 1; c <= cols; c++) Console.Write($"{("Д" + c),6}");
-            Console.WriteLine($"{"Сума",8}\n{new string('-', 10 + cols * 6 + 8)}");
-
-            for (int r = 0; r < rows; r++)
-            {
-                Console.Write($"{("Л-" + (r + 1)),-10}");
-                int rowSum = 0;
-                for (int c = 0; c < cols; c++)
-                {
-                    table[r, c] = rand.Next(2, 20);
-                    Console.Write($"{table[r, c],6}");
-                    rowSum += table[r, c];
-                    colSums[c] += table[r, c];
-                }
-                Console.WriteLine($"{rowSum,8}");
-                grandTotal += rowSum;
-            }
-
-            Console.Write($"{"Сума",-10}");
-            for (int c = 0; c < cols; c++) Console.Write($"{colSums[c],6}");
-            Console.WriteLine($"{grandTotal,8}");
-        }
-
         static bool HasActiveSpecialty()
         {
             for (int i = 0; i < catCount; i++)
@@ -657,18 +610,6 @@ namespace Polyclinic
                     if (idx != -1 && catActive[idx]) return id;
                 }
                 Console.WriteLine("Введіть код активної спеціальності або Enter.");
-            }
-        }
-
-        static double ReadDouble(string prompt, double min, double max)
-        {
-            while (true)
-            {
-                Console.Write(prompt);
-                string input = (Console.ReadLine() ?? "").Trim().Replace(',', '.');
-                if (double.TryParse(input, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) && value >= min && value <= max)
-                    return value;
-                Console.WriteLine($"Потрібне число від {min} до {max}.");
             }
         }
 

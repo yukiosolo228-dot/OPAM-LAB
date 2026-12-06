@@ -77,9 +77,15 @@ namespace Polyclinic
                 return;
             }
 
+            if (!HasActiveSpecialty())
+            {
+                Console.WriteLine("Немає активних спеціальностей. Спочатку додайте або увімкніть спеціальність у довіднику (пункт 8).");
+                return;
+            }
+
             string ticketNumber = ReadText("Номер талона (наприклад, Т-101): ");
             string patientName = ReadText("Прізвище пацієнта: ");
-            int specialtyId = ReadInt("Код спеціальності лікаря (1–10): ", 1, 10);
+            int specialtyId = ReadActiveSpecialtyId();
             string room = ReadText("Кабінет (наприклад, 204): ");
             DateTime date = ReadDate("Дата прийому (дд.мм.рррр): ");
             string time = ReadTime("Час прийому (гг:хх): ");
@@ -101,14 +107,26 @@ namespace Polyclinic
 
         static void SeedTickets()
         {
+            if (catCount == 0)
+            {
+                string[] demoCats = { "Терапевт", "Хірург", "Окуліст", "Невролог" };
+                for (int i = 0; i < demoCats.Length; i++)
+                {
+                    catIds[catCount] = nextCatId++;
+                    catNames[catCount] = demoCats[i];
+                    catActive[catCount] = true;
+                    catCount++;
+                }
+            }
+
             string[] demoNumbers = { "Т-101", "Т-102", "Т-103", "Т-104", "Т-105", "Т-106" };
             string[] demoPatients = { "Коваленко", "Шевченко", "Бондаренко", "Мельник", "Ткаченко", "Савченко" };
             int[] demoSpecialties = { 1, 2, 1, 3, 2, 1 };
             string[] demoRooms = { "101", "205", "101", "312", "205", "101" };
             DateTime[] demoDates =
             {
-                new DateTime(2026, 11, 20), new DateTime(2026, 11, 20), new DateTime(2026, 11, 21),
-                new DateTime(2026, 11, 21), new DateTime(2026, 11, 22), new DateTime(2026, 11, 22)
+                new DateTime(2026, 10, 20), new DateTime(2026, 10, 22), new DateTime(2026, 11, 15),
+                new DateTime(2026, 11, 21), new DateTime(2026, 12, 2), new DateTime(2026, 12, 5)
             };
             string[] demoTimes = { "09:00", "09:30", "10:15", "11:00", "12:30", "14:00" };
             bool[] demoAttended = { true, false, false, true, false, true };
@@ -151,7 +169,7 @@ namespace Polyclinic
             {
                 PrintTicketRow(i);
             }
-            Console.WriteLine(new string('-', 76));
+            Console.WriteLine(new string('-', 88));
             Console.WriteLine($"\nЗаписів: {count}.");
 
             int missedTotal = CountMissedTickets(attended, count);
@@ -170,14 +188,14 @@ namespace Polyclinic
 
         static void PrintTableHeader()
         {
-            Console.WriteLine($"{"№",4}  {"Талон",-10}{"Пацієнт",-18}{"Спец.",6}  {"Кабінет",-9}{"Дата",-12}{"Час",-7}{"Прийшов",8}");
-            Console.WriteLine(new string('-', 76));
+            Console.WriteLine($"{"№",4}  {"Талон",-10}{"Пацієнт",-18}{"Спеціальність",-18}{"Кабінет",-9}{"Дата",-12}{"Час",-7}{"Прийшов",8}");
+            Console.WriteLine(new string('-', 88));
         }
 
         static void PrintTicketRow(int i)
         {
             string mark = attended[i] ? "так" : "ні";
-            Console.WriteLine($"{ids[i],4}  {ticketNumbers[i],-10}{patientNames[i],-18}{specialtyIds[i],6}  {rooms[i],-9}{dates[i],-12:dd.MM.yyyy}{times[i],-7}{mark,8}");
+            Console.WriteLine($"{ids[i],4}  {ticketNumbers[i],-10}{patientNames[i],-18}{SpecialtyName(specialtyIds[i]),-18}{rooms[i],-9}{dates[i],-12:dd.MM.yyyy}{times[i],-7}{mark,8}");
         }
 
         static int FindIndexById(int[] idArray, int recordCount, int id)
@@ -313,13 +331,13 @@ namespace Polyclinic
             }
 
             if (found == 0) Console.WriteLine("Записів за таким запитом не знайдено.");
-            else Console.WriteLine($"{new string('-', 76)}\nЗнайдено записів: {found}.");
+            else Console.WriteLine($"{new string('-', 88)}\nЗнайдено записів: {found}.");
         }
 
         static void SearchBySpecialtyRange()
         {
-            int from = ReadInt("Нижня межа коду спеціальності (1–10): ", 1, 10);
-            int to = ReadInt("Верхня межа коду спеціальності (1–10): ", 1, 10);
+            int from = ReadInt("Нижня межа коду спеціальності (1–20): ", 1, CatCapacity);
+            int to = ReadInt("Верхня межа коду спеціальності (1–20): ", 1, CatCapacity);
             if (from > to)
             {
                 Console.WriteLine("Помилка: нижня межа не може бути більшою за верхню.");
@@ -338,7 +356,7 @@ namespace Polyclinic
             }
 
             if (found == 0) Console.WriteLine($"Записів у діапазоні {from}..{to} не знайдено.");
-            else Console.WriteLine($"{new string('-', 76)}\nЗнайдено записів: {found}.");
+            else Console.WriteLine($"{new string('-', 88)}\nЗнайдено записів: {found}.");
         }
 
         static void EditTicket()
@@ -360,7 +378,7 @@ namespace Polyclinic
             Console.WriteLine($"Редагування талона №{id} (порожній Enter — залишити без змін):");
             ticketNumbers[index] = EditText("Номер талона", ticketNumbers[index]);
             patientNames[index] = EditText("Прізвище пацієнта", patientNames[index]);
-            specialtyIds[index] = EditInt("Код спеціальності (1–10)", specialtyIds[index], 1, 10);
+            specialtyIds[index] = EditSpecialtyId(specialtyIds[index]);
             rooms[index] = EditText("Кабінет", rooms[index]);
             dates[index] = EditDate("Дата (дд.мм.рррр)", dates[index]);
             times[index] = EditTime("Час (гг:хх)", times[index]);
@@ -516,6 +534,54 @@ namespace Polyclinic
             Console.Write($"{"Сума",-10}");
             for (int c = 0; c < cols; c++) Console.Write($"{colSums[c],6}");
             Console.WriteLine($"{grandTotal,8}");
+        }
+
+        static bool HasActiveSpecialty()
+        {
+            for (int i = 0; i < catCount; i++)
+            {
+                if (catActive[i]) return true;
+            }
+            return false;
+        }
+
+        static void PrintActiveSpecialties()
+        {
+            Console.WriteLine("Доступні спеціальності:");
+            for (int i = 0; i < catCount; i++)
+            {
+                if (catActive[i]) Console.WriteLine($"  {catIds[i]} — {catNames[i]}");
+            }
+        }
+
+        static int ReadActiveSpecialtyId()
+        {
+            PrintActiveSpecialties();
+            while (true)
+            {
+                int id = ReadInt("Код спеціальності: ", 1, int.MaxValue);
+                int idx = SpecialtyIndex(id);
+                if (idx != -1 && catActive[idx]) return id;
+                Console.WriteLine("Спеціальність не знайдена або вимкнена. Оберіть зі списку вище.");
+            }
+        }
+
+        static int EditSpecialtyId(int currentId)
+        {
+            if (!HasActiveSpecialty()) return currentId;
+            PrintActiveSpecialties();
+            while (true)
+            {
+                Console.Write($"Код спеціальності [{currentId} — {SpecialtyName(currentId)}]: ");
+                string input = (Console.ReadLine() ?? "").Trim();
+                if (input.Length == 0) return currentId;
+                if (int.TryParse(input, out int id))
+                {
+                    int idx = SpecialtyIndex(id);
+                    if (idx != -1 && catActive[idx]) return id;
+                }
+                Console.WriteLine("Введіть код активної спеціальності або Enter.");
+            }
         }
 
         static double ReadDouble(string prompt, double min, double max)

@@ -85,10 +85,10 @@ namespace Polyclinic
                 return;
             }
 
-            string ticketNumber = ReadText("Номер талона (наприклад, Т-101): ");
-            string patientName = ReadText("Прізвище пацієнта: ");
+            string ticketNumber = ReadText("Номер талона (наприклад, Т-101): ", 2, 20, false);
+            string patientName = ReadText("Прізвище пацієнта: ", 2, 40, true);
             int specialtyId = ReadActiveSpecialtyId();
-            string room = ReadText("Кабінет (наприклад, 204): ");
+            string room = ReadText("Кабінет (наприклад, 204): ", 1, 10, false);
             DateTime date = ReadDate("Дата прийому (дд.мм.рррр): ");
             string time = ReadTime("Час прийому (гг:хх): ");
             bool isAttended = ReadBool("Чи прийшов пацієнт (так/ні): ");
@@ -262,10 +262,10 @@ namespace Polyclinic
                 return;
             }
 
-            string name = ReadText("Назва спеціальності: ");
+            string name = ReadText("Назва спеціальності: ", 2, 40, true);
             for (int i = 0; i < catCount; i++)
             {
-                if (catNames[i].ToLower() == name.ToLower())
+                if (string.Equals(catNames[i], name, StringComparison.OrdinalIgnoreCase))
                 {
                     Console.WriteLine("Така спеціальність уже є в довіднику.");
                     return;
@@ -378,10 +378,10 @@ namespace Polyclinic
             }
 
             Console.WriteLine($"Редагування талона №{id} (порожній Enter — залишити без змін):");
-            ticketNumbers[index] = EditText("Номер талона", ticketNumbers[index]);
-            patientNames[index] = EditText("Прізвище пацієнта", patientNames[index]);
+            ticketNumbers[index] = EditText("Номер талона", ticketNumbers[index], 2, 20, false);
+            patientNames[index] = EditText("Прізвище пацієнта", patientNames[index], 2, 40, true);
             specialtyIds[index] = EditSpecialtyId(specialtyIds[index]);
-            rooms[index] = EditText("Кабінет", rooms[index]);
+            rooms[index] = EditText("Кабінет", rooms[index], 1, 10, false);
             dates[index] = EditDate("Дата (дд.мм.рррр)", dates[index]);
             times[index] = EditTime("Час (гг:хх)", times[index]);
             attended[index] = EditBool("Чи прийшов пацієнт (так/ні)", attended[index]);
@@ -624,14 +624,51 @@ namespace Polyclinic
             }
         }
 
-        static string ReadText(string prompt)
+        static string Normalize(string? input)
+        {
+            if (input == null) return "";
+            string result = input.Trim();
+            while (result.Contains("  "))
+            {
+                result = result.Replace("  ", " ");
+            }
+            return result;
+        }
+
+        static bool LooksLikeName(string value)
+        {
+            int letters = 0;
+            for (int i = 0; i < value.Length; i++)
+            {
+                char c = value[i];
+                if (char.IsLetter(c)) letters++;
+                else if (c != ' ' && c != '-' && c != '\'') return false;
+            }
+            return letters >= 2;
+        }
+
+        static string ReadText(string prompt, int minLength = 1, int maxLength = 100, bool nameOnly = false)
         {
             while (true)
             {
                 Console.Write(prompt);
-                string input = (Console.ReadLine() ?? "").Trim();
-                if (!string.IsNullOrWhiteSpace(input)) return input;
-                Console.WriteLine("Рядок не може бути порожнім.");
+                string value = Normalize(Console.ReadLine());
+                if (value.Length < minLength)
+                {
+                    Console.WriteLine($"Потрібно щонайменше {minLength} символи(ів).");
+                    continue;
+                }
+                if (value.Length > maxLength)
+                {
+                    Console.WriteLine($"Не більше {maxLength} символів.");
+                    continue;
+                }
+                if (nameOnly && !LooksLikeName(value))
+                {
+                    Console.WriteLine("Дозволені лише літери, пробіл, дефіс і апостроф (мінімум 2 літери).");
+                    continue;
+                }
+                return value;
             }
         }
 
@@ -671,22 +708,24 @@ namespace Polyclinic
             }
         }
 
-        static string EditText(string label, string current)
-        {
-            Console.Write($"{label} [{current}]: ");
-            string input = (Console.ReadLine() ?? "").Trim();
-            return input.Length > 0 ? input : current;
-        }
-
-        static int EditInt(string label, int current, int min, int max)
+        static string EditText(string label, string current, int minLength, int maxLength, bool nameOnly)
         {
             while (true)
             {
                 Console.Write($"{label} [{current}]: ");
-                string input = (Console.ReadLine() ?? "").Trim();
+                string input = Normalize(Console.ReadLine());
                 if (input.Length == 0) return current;
-                if (int.TryParse(input, out int val) && val >= min && val <= max) return val;
-                Console.WriteLine($"Потрібне число {min}..{max} або Enter.");
+                if (input.Length < minLength || input.Length > maxLength)
+                {
+                    Console.WriteLine($"Довжина має бути від {minLength} до {maxLength} символів або Enter.");
+                    continue;
+                }
+                if (nameOnly && !LooksLikeName(input))
+                {
+                    Console.WriteLine("Дозволені лише літери, пробіл, дефіс і апостроф (мінімум 2 літери) або Enter.");
+                    continue;
+                }
+                return input;
             }
         }
 

@@ -314,23 +314,31 @@ namespace Polyclinic
                 return;
             }
 
-            Console.WriteLine("1 — за частиною прізвища пацієнта\n2 — за діапазоном коду спеціальності");
+            Console.WriteLine("1 — за частиною прізвища пацієнта\n2 — за діапазоном коду спеціальності\n3 — за всіма текстовими полями");
             Console.Write("Ваш вибір: ");
             string? choice = Console.ReadLine();
             Console.WriteLine();
 
             if (choice == "1") SearchByPatient();
             else if (choice == "2") SearchBySpecialtyRange();
+            else if (choice == "3") SearchByAllTextFields();
             else Console.WriteLine("Немає такого пункту.");
         }
 
         static void SearchByPatient()
         {
-            string query = ReadText("Введіть частину прізвища: ");
+            Console.Write("Введіть частину прізвища: ");
+            string query = Normalize(Console.ReadLine());
+            if (query.Length == 0)
+            {
+                Console.WriteLine("Нічого шукати.");
+                return;
+            }
+
             int found = 0;
             for (int i = 0; i < count; i++)
             {
-                if (patientNames[i].Contains(query))
+                if (patientNames[i].IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
                 {
                     if (found == 0) PrintTableHeader();
                     PrintTicketRow(i);
@@ -338,7 +346,52 @@ namespace Polyclinic
                 }
             }
 
-            if (found == 0) Console.WriteLine("Записів за таким запитом не знайдено.");
+            if (found == 0) Console.WriteLine($"За запитом «{query}» нічого не знайдено.");
+            else Console.WriteLine($"{new string('-', 88)}\nЗнайдено записів: {found}.");
+        }
+
+        static bool MatchesText(string field, string query, bool startsWithOnly)
+        {
+            return startsWithOnly
+                ? field.StartsWith(query, StringComparison.OrdinalIgnoreCase)
+                : field.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        static void SearchByAllTextFields()
+        {
+            Console.WriteLine("Режим пошуку:\n1 — будь-де в рядку\n2 — тільки з початку значення");
+            int mode = ReadInt("Ваш вибір (1 або 2): ", 1, 2);
+            bool startsWithOnly = mode == 2;
+
+            Console.Write("Введіть пошуковий запит: ");
+            string query = Normalize(Console.ReadLine());
+            if (query.Length == 0)
+            {
+                Console.WriteLine("Нічого шукати.");
+                return;
+            }
+
+            int found = 0;
+            for (int i = 0; i < count; i++)
+            {
+                string specName = SpecialtyName(specialtyIds[i]);
+                string matched = "";
+
+                if (MatchesText(ticketNumbers[i], query, startsWithOnly)) matched += "Номер талона";
+                if (MatchesText(patientNames[i], query, startsWithOnly)) matched += (matched.Length > 0 ? ", " : "") + "Прізвище";
+                if (MatchesText(specName, query, startsWithOnly)) matched += (matched.Length > 0 ? ", " : "") + "Спеціальність";
+                if (MatchesText(rooms[i], query, startsWithOnly)) matched += (matched.Length > 0 ? ", " : "") + "Кабінет";
+
+                if (matched.Length > 0)
+                {
+                    if (found == 0) PrintTableHeader();
+                    PrintTicketRow(i);
+                    Console.WriteLine($"      Збіг у полі: {matched}");
+                    found++;
+                }
+            }
+
+            if (found == 0) Console.WriteLine($"За запитом «{query}» нічого не знайдено.");
             else Console.WriteLine($"{new string('-', 88)}\nЗнайдено записів: {found}.");
         }
 

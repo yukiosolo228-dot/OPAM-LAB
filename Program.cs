@@ -194,10 +194,16 @@ namespace Polyclinic
             Console.WriteLine(new string('-', 88));
         }
 
+        static string Fit(string value, int width)
+        {
+            if (value.Length <= width) return value.PadRight(width);
+            return value.Substring(0, width - 1) + "…";
+        }
+
         static void PrintTicketRow(int i)
         {
             string mark = attended[i] ? "так" : "ні";
-            Console.WriteLine($"{ids[i],4}  {ticketNumbers[i],-10}{patientNames[i],-18}{SpecialtyName(specialtyIds[i]),-18}{rooms[i],-9}{dates[i],-12:dd.MM.yyyy}{times[i],-7}{mark,8}");
+            Console.WriteLine($"{ids[i],4}  {Fit(ticketNumbers[i], 8)}  {Fit(patientNames[i], 16)}  {Fit(SpecialtyName(specialtyIds[i]), 16)}  {Fit(rooms[i], 7)}  {dates[i],-12:dd.MM.yyyy}{times[i],-7}{mark,8}");
         }
 
         static int FindIndexById(int[] idArray, int recordCount, int id)
@@ -250,7 +256,7 @@ namespace Polyclinic
             for (int i = 0; i < catCount; i++)
             {
                 string status = catActive[i] ? "активна" : "вимкнена";
-                Console.WriteLine($"{catIds[i],4}  {catNames[i],-22}{status,-10}");
+                Console.WriteLine($"{catIds[i],4}  {Fit(catNames[i], 20)}  {status,-10}");
             }
         }
 
@@ -525,7 +531,7 @@ namespace Polyclinic
             for (int i = 0; i < rows; i++)
             {
                 int rowTotal = 0;
-                Console.Write($"{catNames[i],-18}");
+                Console.Write($"{Fit(catNames[i], 16)}  ");
                 for (int j = 0; j < cols; j++)
                 {
                     Console.Write($"{grid[i, j],4}");

@@ -86,7 +86,7 @@ namespace Polyclinic
             }
 
             string ticketNumber = ReadText("Номер талона (наприклад, Т-101): ", 2, 20, false);
-            string patientName = ReadText("Прізвище пацієнта: ", 2, 40, true);
+            string patientName = ReadText("Прізвище пацієнта: ", 2, 60, true);
             int specialtyId = ReadActiveSpecialtyId();
             string room = ReadText("Кабінет (наприклад, 204): ", 1, 10, false);
             DateTime date = ReadDate("Дата прийому (дд.мм.рррр): ");
@@ -268,7 +268,7 @@ namespace Polyclinic
                 return;
             }
 
-            string name = ReadText("Назва спеціальності: ", 2, 40, true);
+            string name = ReadText("Назва спеціальності: ", 2, 60, true);
             for (int i = 0; i < catCount; i++)
             {
                 if (string.Equals(catNames[i], name, StringComparison.OrdinalIgnoreCase))
@@ -438,7 +438,7 @@ namespace Polyclinic
 
             Console.WriteLine($"Редагування талона №{id} (порожній Enter — залишити без змін):");
             ticketNumbers[index] = EditText("Номер талона", ticketNumbers[index], 2, 20, false);
-            patientNames[index] = EditText("Прізвище пацієнта", patientNames[index], 2, 40, true);
+            patientNames[index] = EditText("Прізвище пацієнта", patientNames[index], 2, 60, true);
             specialtyIds[index] = EditSpecialtyId(specialtyIds[index]);
             rooms[index] = EditText("Кабінет", rooms[index], 1, 10, false);
             dates[index] = EditDate("Дата (дд.мм.рррр)", dates[index]);

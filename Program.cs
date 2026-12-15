@@ -40,6 +40,8 @@ namespace Polyclinic
         {
             Console.OutputEncoding = Encoding.UTF8;
             Console.InputEncoding = Encoding.UTF8;
+            Console.WriteLine($"Папка файлів даних: {AppContext.BaseDirectory}");
+            LoadAll();
             EnsureDefaultAdmin();
 
             bool running = true;
@@ -950,6 +952,138 @@ namespace Polyclinic
             }
 
             Console.WriteLine($"Завантажено талонів: {count}.");
+        }
+
+        static bool SaveCategories()
+        {
+            string path = PathTo("categories.txt");
+            string[] lines = new string[catCount];
+            for (int i = 0; i < catCount; i++)
+            {
+                lines[i] = catIds[i] + ";" + catNames[i] + ";" + catActive[i];
+            }
+
+            try
+            {
+                File.WriteAllLines(path, lines, Encoding.UTF8);
+                Console.WriteLine($"Збережено спеціальностей: {catCount}.");
+                return true;
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося зберегти довідник: {e.Message}");
+                return false;
+            }
+        }
+
+        static void LoadCategories()
+        {
+            string path = PathTo("categories.txt");
+            if (!File.Exists(path))
+            {
+                Console.WriteLine("Файл categories.txt не знайдено, починаємо з порожнього довідника.");
+                return;
+            }
+
+            string[] lines = File.ReadAllLines(path, Encoding.UTF8);
+            catCount = 0;
+            nextCatId = 1;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].Trim().Length == 0) continue;
+                if (catCount >= CatCapacity) break;
+
+                string[] parts = lines[i].Split(';');
+                if (parts.Length != 3) continue;
+                if (!int.TryParse(parts[0], out int id)) continue;
+                if (!bool.TryParse(parts[2], out bool isActive)) continue;
+
+                catIds[catCount] = id;
+                catNames[catCount] = parts[1];
+                catActive[catCount] = isActive;
+                catCount++;
+                if (id >= nextCatId) nextCatId = id + 1;
+            }
+
+            Console.WriteLine($"Завантажено спеціальностей: {catCount}.");
+        }
+
+        static bool SaveUsers()
+        {
+            string path = PathTo("users.txt");
+            string[] lines = new string[userCount];
+            for (int i = 0; i < userCount; i++)
+            {
+                lines[i] = userIds[i] + ";" + logins[i] + ";" + hashes[i] + ";" + fullNames[i] + ";" + roles[i] + ";" + userActive[i];
+            }
+
+            try
+            {
+                File.WriteAllLines(path, lines, Encoding.UTF8);
+                Console.WriteLine($"Збережено користувачів: {userCount}.");
+                return true;
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося зберегти користувачів: {e.Message}");
+                return false;
+            }
+        }
+
+        static void LoadUsers()
+        {
+            string path = PathTo("users.txt");
+            if (!File.Exists(path))
+            {
+                Console.WriteLine("Файл users.txt не знайдено, буде створено адміністратора за замовчуванням.");
+                return;
+            }
+
+            string[] lines = File.ReadAllLines(path, Encoding.UTF8);
+            userCount = 0;
+            nextUserId = 1;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].Trim().Length == 0) continue;
+                if (userCount >= UserCapacity) break;
+
+                string[] parts = lines[i].Split(';');
+                if (parts.Length != 6) continue;
+                if (!int.TryParse(parts[0], out int id)) continue;
+                if (!int.TryParse(parts[2], out int hash)) continue;
+                if (!bool.TryParse(parts[5], out bool isActive)) continue;
+
+                userIds[userCount] = id;
+                logins[userCount] = parts[1];
+                hashes[userCount] = hash;
+                fullNames[userCount] = parts[3];
+                roles[userCount] = parts[4];
+                userActive[userCount] = isActive;
+                userCount++;
+                if (id >= nextUserId) nextUserId = id + 1;
+            }
+
+            Console.WriteLine($"Завантажено користувачів: {userCount}.");
+        }
+
+        static void SaveAll()
+        {
+            bool okCat = SaveCategories();
+            bool okRec = SaveRecords();
+            bool okUsr = SaveUsers();
+            if (okCat && okRec && okUsr)
+            {
+                hasUnsavedChanges = false;
+            }
+        }
+
+        static void LoadAll()
+        {
+            // Спочатку довідник, потім записи, потім користувачі
+            LoadCategories();
+            LoadRecords();
+            LoadUsers();
+            hasUnsavedChanges = false;
         }
 
         static bool HasActiveSpecialty()

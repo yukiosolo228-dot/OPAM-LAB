@@ -871,9 +871,9 @@ namespace Polyclinic
         static void ShowAbout()
         {
             Console.WriteLine("=== Поліклініка (Варіант 18) ===");
-            Console.WriteLine("Головна сутність: Талон до лікаря.");
-            Console.WriteLine("Поля: Номер талона (string), Прізвище (string), Код спеціальності (int),");
-            Console.WriteLine("      Кабінет (string), Дата (DateTime), Час (string), Чи прийшов (bool).");
+            Console.WriteLine("Сутності: Талон до лікаря, Спеціальність лікаря (довідник), Користувач.");
+            Console.WriteLine("Поля талона: Номер талона (string), Прізвище (string), Спеціальність (int),");
+            Console.WriteLine("             Кабінет (string), Дата (DateTime), Час (string), Чи прийшов (bool).");
             Console.WriteLine("Підсумкова величина: кількість пропущених талонів.");
         }
 

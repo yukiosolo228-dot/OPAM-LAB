@@ -67,6 +67,7 @@ namespace Polyclinic
                     case "9": SeedTickets(); Pause(); break;
                     case "10": ShowAbout(); Pause(); break;
                     case "11": RunEncodingExperiment(); Pause(); break;
+                    case "12": ChangePassword(); Pause(); break;
                     case "13": currentUserIndex = -1; Console.WriteLine("Ви вийшли з акаунта."); Pause(); break;
                     case "0": running = false; Console.WriteLine("До побачення!"); break;
                     default: Console.WriteLine("Немає такого пункту. Спробуйте ще раз."); Pause(); break;
@@ -76,21 +77,63 @@ namespace Polyclinic
 
         static void ShowMenu()
         {
-            Console.WriteLine("=== Поліклініка ===");
+            bool isAdmin = currentUserIndex >= 0 && roles[currentUserIndex] == "адміністратор";
+            Console.WriteLine($"=== Поліклініка ({fullNames[currentUserIndex]} — {roles[currentUserIndex]}) ===");
             Console.WriteLine("1 — показати всі записи");
-            Console.WriteLine("2 — додати запис");
+            if (isAdmin) Console.WriteLine("2 — додати запис");
             Console.WriteLine("3 — знайти запис за умовою");
-            Console.WriteLine("4 — змінити запис за номером");
-            Console.WriteLine("5 — видалити запис за номером");
+            if (isAdmin)
+            {
+                Console.WriteLine("4 — змінити запис за номером");
+                Console.WriteLine("5 — видалити запис за номером");
+            }
             Console.WriteLine("6 — зведена таблиця (спеціальності × місяці)");
             Console.WriteLine("7 — підсумки за всіма записами");
-            Console.WriteLine("8 — довідник спеціальностей");
-            Console.WriteLine("9 — заповнити тестовими даними (6 талонів)");
+            if (isAdmin)
+            {
+                Console.WriteLine("8 — довідник спеціальностей");
+                Console.WriteLine("9 — заповнити тестовими даними (6 талонів)");
+            }
             Console.WriteLine("10 — довідка про програму");
             Console.WriteLine("11 — дослід із кодами символів (Unicode / UTF-8)");
+            Console.WriteLine("12 — змінити пароль");
             Console.WriteLine("13 — вийти з акаунта");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
+        }
+
+        static bool RequireAdmin()
+        {
+            if (currentUserIndex >= 0 && roles[currentUserIndex] == "адміністратор") return true;
+            Console.WriteLine("Доступ заборонено: потрібні права адміністратора.");
+            return false;
+        }
+
+        static void ChangePassword()
+        {
+            string current = ReadPassword("Поточний пароль: ");
+            if (PasswordHash(current) != hashes[currentUserIndex])
+            {
+                Console.WriteLine("Неправильний поточний пароль.");
+                return;
+            }
+
+            string nextPass = ReadPassword("Новий пароль (мін. 4 символи): ");
+            if (nextPass.Length < 4)
+            {
+                Console.WriteLine("Пароль закороткий (потрібно щонайменше 4 символи).");
+                return;
+            }
+
+            string confirm = ReadPassword("Підтвердіть новий пароль: ");
+            if (nextPass != confirm)
+            {
+                Console.WriteLine("Паролі не збігаються.");
+                return;
+            }
+
+            hashes[currentUserIndex] = PasswordHash(nextPass);
+            Console.WriteLine("Пароль успішно змінено.");
         }
 
         static void EnsureDefaultAdmin()
@@ -278,6 +321,7 @@ namespace Polyclinic
 
         static void AddTicket()
         {
+            if (!RequireAdmin()) return;
             if (count >= Capacity)
             {
                 Console.WriteLine("Сховище заповнене, видаліть щось зайве.");
@@ -314,6 +358,7 @@ namespace Polyclinic
 
         static void SeedTickets()
         {
+            if (!RequireAdmin()) return;
             if (catCount == 0)
             {
                 string[] demoCats = { "Терапевт", "Хірург", "Окуліст", "Невролог" };
@@ -437,6 +482,7 @@ namespace Polyclinic
 
         static void SpecialtiesMenu()
         {
+            if (!RequireAdmin()) return;
             Console.WriteLine("=== Довідник спеціальностей ===");
             Console.WriteLine("1 — показати всі спеціальності\n2 — додати спеціальність\n3 — вимкнути / увімкнути спеціальність");
             Console.Write("Ваш вибір: ");
@@ -627,6 +673,7 @@ namespace Polyclinic
 
         static void EditTicket()
         {
+            if (!RequireAdmin()) return;
             if (count <= 0)
             {
                 Console.WriteLine("Записів поки немає.");
@@ -654,6 +701,7 @@ namespace Polyclinic
 
         static void DeleteTicket(ref int recordCount)
         {
+            if (!RequireAdmin()) return;
             if (recordCount <= 0)
             {
                 Console.WriteLine("Сховище порожнє.");

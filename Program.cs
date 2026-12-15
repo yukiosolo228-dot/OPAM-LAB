@@ -39,10 +39,17 @@ namespace Polyclinic
         {
             Console.OutputEncoding = Encoding.UTF8;
             Console.InputEncoding = Encoding.UTF8;
+            EnsureDefaultAdmin();
 
             bool running = true;
             while (running)
             {
+                if (currentUserIndex == -1)
+                {
+                    if (!AuthenticateUser()) break;
+                    continue;
+                }
+
                 ShowMenu();
                 string? choice = Console.ReadLine();
                 Console.WriteLine();
@@ -60,6 +67,7 @@ namespace Polyclinic
                     case "9": SeedTickets(); Pause(); break;
                     case "10": ShowAbout(); Pause(); break;
                     case "11": RunEncodingExperiment(); Pause(); break;
+                    case "13": currentUserIndex = -1; Console.WriteLine("Ви вийшли з акаунта."); Pause(); break;
                     case "0": running = false; Console.WriteLine("До побачення!"); break;
                     default: Console.WriteLine("Немає такого пункту. Спробуйте ще раз."); Pause(); break;
                 }
@@ -80,6 +88,7 @@ namespace Polyclinic
             Console.WriteLine("9 — заповнити тестовими даними (6 талонів)");
             Console.WriteLine("10 — довідка про програму");
             Console.WriteLine("11 — дослід із кодами символів (Unicode / UTF-8)");
+            Console.WriteLine("13 — вийти з акаунта");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -94,6 +103,102 @@ namespace Polyclinic
             roles[0] = "адміністратор";
             userActive[0] = true;
             userCount = 1;
+        }
+
+        static bool AuthenticateUser()
+        {
+            Console.WriteLine("=== Поліклініка: вхід у систему ===");
+            Console.WriteLine("1 — увійти\n2 — зареєструватися\n0 — вихід");
+            Console.Write("Ваш вибір: ");
+            string? choice = Console.ReadLine();
+            Console.WriteLine();
+
+            if (choice == "1")
+            {
+                int idx = Login();
+                if (idx >= 0)
+                {
+                    currentUserIndex = idx;
+                    Console.WriteLine($"Вітаємо, {fullNames[idx]} ({roles[idx]})!");
+                    Pause();
+                }
+                else
+                {
+                    Pause();
+                }
+                return true;
+            }
+            if (choice == "2")
+            {
+                Register();
+                Pause();
+                return true;
+            }
+            if (choice == "0")
+            {
+                Console.WriteLine("До побачення!");
+                return false;
+            }
+
+            Console.WriteLine("Немає такого пункту.");
+            Pause();
+            return true;
+        }
+
+        static bool Register()
+        {
+            if (userCount >= UserCapacity)
+            {
+                Console.WriteLine("Більше користувачів додати не можна.");
+                return false;
+            }
+
+            string login = ReadText("Логін (3–20 символів): ", 3, 20, false);
+            for (int i = 0; i < userCount; i++)
+            {
+                if (string.Equals(logins[i], login, StringComparison.OrdinalIgnoreCase))
+                {
+                    Console.WriteLine("Такий логін уже зайнятий.");
+                    return false;
+                }
+            }
+
+            string password = ReadPassword("Пароль (мін. 4 символи): ");
+            if (password.Length < 4)
+            {
+                Console.WriteLine("Пароль закороткий (потрібно щонайменше 4 символи).");
+                return false;
+            }
+
+            string fullName = ReadText("Прізвище та ім'я: ", 2, 60, true);
+            userIds[userCount] = nextUserId++;
+            logins[userCount] = login;
+            hashes[userCount] = PasswordHash(password);
+            fullNames[userCount] = fullName;
+            roles[userCount] = "користувач";
+            userActive[userCount] = true;
+            userCount++;
+
+            Console.WriteLine($"Користувача {login} створено (роль: користувач). Тепер увійдіть.");
+            return true;
+        }
+
+        static int Login()
+        {
+            string login = ReadText("Логін: ", 1, 20, false);
+            string password = ReadPassword("Пароль: ");
+            int hash = PasswordHash(password);
+
+            for (int i = 0; i < userCount; i++)
+            {
+                if (string.Equals(logins[i], login, StringComparison.OrdinalIgnoreCase) && hashes[i] == hash && userActive[i])
+                {
+                    return i;
+                }
+            }
+
+            Console.WriteLine("Неправильний логін або пароль.");
+            return -1;
         }
 
         static int PasswordHash(string password)

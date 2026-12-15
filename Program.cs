@@ -72,7 +72,9 @@ namespace Polyclinic
                     case "11": RunEncodingExperiment(); Pause(); break;
                     case "12": ChangePassword(); Pause(); break;
                     case "13": currentUserIndex = -1; Console.WriteLine("Ви вийшли з акаунта."); Pause(); break;
-                    case "0": running = false; Console.WriteLine("До побачення!"); break;
+                    case "14": if (RequireAdmin()) SaveAll(); Pause(); break;
+                    case "15": if (RequireAdmin()) LoadAll(); Pause(); break;
+                    case "0": ConfirmSaveBeforeExit(); running = false; Console.WriteLine("До побачення!"); break;
                     default: Console.WriteLine("Немає такого пункту. Спробуйте ще раз."); Pause(); break;
                 }
             }
@@ -101,6 +103,11 @@ namespace Polyclinic
             Console.WriteLine("11 — дослід із кодами символів (Unicode / UTF-8)");
             Console.WriteLine("12 — змінити пароль");
             Console.WriteLine("13 — вийти з акаунта");
+            if (isAdmin)
+            {
+                Console.WriteLine("14 — зберегти всі дані у файли");
+                Console.WriteLine("15 — завантажити всі дані з файлів");
+            }
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -136,7 +143,17 @@ namespace Polyclinic
             }
 
             hashes[currentUserIndex] = PasswordHash(nextPass);
+            hasUnsavedChanges = true;
             Console.WriteLine("Пароль успішно змінено.");
+        }
+
+        static void ConfirmSaveBeforeExit()
+        {
+            if (!hasUnsavedChanges) return;
+            if (ReadBool("Є незбережені зміни. Зберегти перед виходом? (так/ні): "))
+            {
+                SaveAll();
+            }
         }
 
         static void EnsureDefaultAdmin()
@@ -182,6 +199,7 @@ namespace Polyclinic
             }
             if (choice == "0")
             {
+                ConfirmSaveBeforeExit();
                 Console.WriteLine("До побачення!");
                 return false;
             }
@@ -224,6 +242,7 @@ namespace Polyclinic
             roles[userCount] = "користувач";
             userActive[userCount] = true;
             userCount++;
+            hasUnsavedChanges = true;
 
             Console.WriteLine($"Користувача {login} створено (роль: користувач). Тепер увійдіть.");
             return true;
@@ -356,6 +375,7 @@ namespace Polyclinic
 
             count++;
             nextId++;
+            hasUnsavedChanges = true;
             Console.WriteLine($"Додано талон №{ids[count - 1]} ({ticketNumber}) для пацієнта {patientName}.");
         }
 
@@ -407,6 +427,7 @@ namespace Polyclinic
                 added++;
             }
 
+            hasUnsavedChanges = true;
             Console.WriteLine($"Додано тестових записів: {added}. Усього в сховищі: {count}.");
         }
 
@@ -536,6 +557,7 @@ namespace Polyclinic
             catNames[catCount] = name;
             catActive[catCount] = true;
             catCount++;
+            hasUnsavedChanges = true;
             Console.WriteLine($"Додано спеціальність №{catIds[catCount - 1]}: {name}.");
         }
 
@@ -557,6 +579,7 @@ namespace Polyclinic
             }
 
             catActive[idx] = !catActive[idx];
+            hasUnsavedChanges = true;
             Console.WriteLine($"Спеціальність «{catNames[idx]}» тепер {(catActive[idx] ? "активна" : "вимкнена")}.");
         }
 
@@ -699,6 +722,7 @@ namespace Polyclinic
             dates[index] = EditDate("Дата (дд.мм.рррр)", dates[index]);
             times[index] = EditTime("Час (гг:хх)", times[index]);
             attended[index] = EditBool("Чи прийшов пацієнт (так/ні)", attended[index]);
+            hasUnsavedChanges = true;
             Console.WriteLine($"Талон №{id} оновлено.");
         }
 
@@ -739,6 +763,7 @@ namespace Polyclinic
             }
 
             recordCount--;
+            hasUnsavedChanges = true;
             Console.WriteLine($"Талон №{id} видалено. Лишилося записів: {recordCount}.");
         }
 

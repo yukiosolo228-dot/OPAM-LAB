@@ -1105,10 +1105,17 @@ namespace Polyclinic
         static void LoadAll()
         {
             // Спочатку довідник, потім записи, потім користувачі
-            LoadCategories();
-            LoadRecords();
-            LoadUsers();
-            hasUnsavedChanges = false;
+            try
+            {
+                LoadCategories();
+                LoadRecords();
+                LoadUsers();
+                hasUnsavedChanges = false;
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Помилка читання файлів: {e.Message}");
+            }
         }
 
         static bool HasActiveSpecialty()

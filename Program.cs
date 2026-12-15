@@ -24,6 +24,17 @@ namespace Polyclinic
         static int catCount = 0;
         static int nextCatId = 1;
 
+        const int UserCapacity = 50;
+        static readonly int[] userIds = new int[UserCapacity];
+        static readonly string[] logins = new string[UserCapacity];
+        static readonly int[] hashes = new int[UserCapacity];
+        static readonly string[] fullNames = new string[UserCapacity];
+        static readonly string[] roles = new string[UserCapacity];
+        static readonly bool[] userActive = new bool[UserCapacity];
+        static int userCount = 0;
+        static int nextUserId = 1;
+        static int currentUserIndex = -1;
+
         static void Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
@@ -48,6 +59,7 @@ namespace Polyclinic
                     case "8": SpecialtiesMenu(); Pause(); break;
                     case "9": SeedTickets(); Pause(); break;
                     case "10": ShowAbout(); Pause(); break;
+                    case "11": RunEncodingExperiment(); Pause(); break;
                     case "0": running = false; Console.WriteLine("До побачення!"); break;
                     default: Console.WriteLine("Немає такого пункту. Спробуйте ще раз."); Pause(); break;
                 }
@@ -67,8 +79,96 @@ namespace Polyclinic
             Console.WriteLine("8 — довідник спеціальностей");
             Console.WriteLine("9 — заповнити тестовими даними (6 талонів)");
             Console.WriteLine("10 — довідка про програму");
+            Console.WriteLine("11 — дослід із кодами символів (Unicode / UTF-8)");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
+        }
+
+        static void EnsureDefaultAdmin()
+        {
+            if (userCount > 0) return;
+            userIds[0] = nextUserId++;
+            logins[0] = "admin";
+            hashes[0] = PasswordHash("admin");
+            fullNames[0] = "Головний реєстратор";
+            roles[0] = "адміністратор";
+            userActive[0] = true;
+            userCount = 1;
+        }
+
+        static int PasswordHash(string password)
+        {
+            int hash = 7;
+            for (int i = 0; i < password.Length; i++)
+            {
+                hash = hash * 31 + (int)password[i];
+            }
+            return hash;
+        }
+
+        static string ReadPassword(string prompt)
+        {
+            Console.Write(prompt);
+            if (Console.IsInputRedirected)
+            {
+                return Console.ReadLine() ?? "";
+            }
+
+            string password = "";
+            while (true)
+            {
+                ConsoleKeyInfo key = Console.ReadKey(true);
+                if (key.Key == ConsoleKey.Enter)
+                {
+                    Console.WriteLine();
+                    return password;
+                }
+                if (key.Key == ConsoleKey.Backspace)
+                {
+                    if (password.Length > 0)
+                    {
+                        password = password.Substring(0, password.Length - 1);
+                        Console.Write("\b \b");
+                    }
+                    continue;
+                }
+                password += key.KeyChar;
+                Console.Write("*");
+            }
+        }
+
+        static void RunEncodingExperiment()
+        {
+            Console.Write("Введіть рядок для досліду (латиниця, кирилиця, емодзі): ");
+            string text = Console.ReadLine() ?? "";
+            if (text.Length == 0)
+            {
+                Console.WriteLine("Рядок порожній.");
+                return;
+            }
+
+            Console.WriteLine($"\n{"Символ",-8}{"Код (Unicode)",14}{"Байтів (UTF-8)",16}\n{new string('-', 38)}");
+            for (int i = 0; i < text.Length; i++)
+            {
+                string symbol;
+                int code;
+                if (char.IsHighSurrogate(text[i]) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
+                {
+                    symbol = text.Substring(i, 2);
+                    code = char.ConvertToUtf32(text[i], text[i + 1]);
+                    i++;
+                }
+                else
+                {
+                    symbol = text[i].ToString();
+                    code = (int)text[i];
+                }
+                int bytes = Encoding.UTF8.GetByteCount(symbol);
+                Console.WriteLine($"{symbol,-8}{code,14}{bytes,16}");
+            }
+
+            Console.WriteLine(new string('-', 38));
+            Console.WriteLine($"Довжина (char): {text.Length}, розмір у UTF-8: {Encoding.UTF8.GetByteCount(text)} байт(ів).");
         }
 
         static void AddTicket()

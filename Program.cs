@@ -34,6 +34,7 @@ namespace Polyclinic
         static int userCount = 0;
         static int nextUserId = 1;
         static int currentUserIndex = -1;
+        static bool hasUnsavedChanges = false;
 
         static void Main(string[] args)
         {
@@ -875,6 +876,80 @@ namespace Polyclinic
             Console.WriteLine("Поля талона: Номер талона (string), Прізвище (string), Спеціальність (int),");
             Console.WriteLine("             Кабінет (string), Дата (DateTime), Час (string), Чи прийшов (bool).");
             Console.WriteLine("Підсумкова величина: кількість пропущених талонів.");
+        }
+
+        static string PathTo(string name)
+        {
+            return Path.Combine(AppContext.BaseDirectory, name);
+        }
+
+        static bool SaveRecords()
+        {
+            string path = PathTo("records.txt");
+            string[] lines = new string[count];
+            for (int i = 0; i < count; i++)
+            {
+                lines[i] = ids[i] + ";"
+                    + ticketNumbers[i] + ";"
+                    + patientNames[i] + ";"
+                    + specialtyIds[i] + ";"
+                    + rooms[i] + ";"
+                    + dates[i].ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) + ";"
+                    + times[i] + ";"
+                    + attended[i];
+            }
+
+            try
+            {
+                File.WriteAllLines(path, lines, Encoding.UTF8);
+                Console.WriteLine($"Збережено талонів: {count}.");
+                return true;
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося зберегти талони: {e.Message}");
+                return false;
+            }
+        }
+
+        static void LoadRecords()
+        {
+            string path = PathTo("records.txt");
+            if (!File.Exists(path))
+            {
+                Console.WriteLine("Файл records.txt не знайдено, починаємо з порожнього сховища талонів.");
+                return;
+            }
+
+            string[] lines = File.ReadAllLines(path, Encoding.UTF8);
+            count = 0;
+            nextId = 1;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].Trim().Length == 0) continue;
+                if (count >= Capacity) break;
+
+                string[] parts = lines[i].Split(';');
+                if (parts.Length != 8) continue;
+
+                if (!int.TryParse(parts[0], out int id)) continue;
+                if (!int.TryParse(parts[3], out int specId)) continue;
+                if (!DateTime.TryParseExact(parts[5], "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date)) continue;
+                if (!bool.TryParse(parts[7], out bool isAttended)) continue;
+
+                ids[count] = id;
+                ticketNumbers[count] = parts[1];
+                patientNames[count] = parts[2];
+                specialtyIds[count] = specId;
+                rooms[count] = parts[4];
+                dates[count] = date;
+                times[count] = parts[6];
+                attended[count] = isAttended;
+                count++;
+                if (id >= nextId) nextId = id + 1;
+            }
+
+            Console.WriteLine($"Завантажено талонів: {count}.");
         }
 
         static bool HasActiveSpecialty()

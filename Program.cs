@@ -75,6 +75,7 @@ namespace Polyclinic
                     case "13": currentUserIndex = -1; Console.WriteLine("Ви вийшли з акаунта."); Pause(); break;
                     case "14": if (RequireAdmin()) SaveAll(); Pause(); break;
                     case "15": if (RequireAdmin()) LoadAll(); Pause(); break;
+                    case "16": CsvMenu(); Pause(); break;
                     case "0": ConfirmSaveBeforeExit(); running = false; Console.WriteLine("До побачення!"); break;
                     default: Console.WriteLine("Немає такого пункту. Спробуйте ще раз."); Pause(); break;
                 }
@@ -108,6 +109,7 @@ namespace Polyclinic
             {
                 Console.WriteLine("14 — зберегти всі дані у файли");
                 Console.WriteLine("15 — завантажити всі дані з файлів");
+                Console.WriteLine("16 — експорт та імпорт CSV");
             }
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
@@ -1360,6 +1362,20 @@ namespace Polyclinic
             {
                 Console.WriteLine($"Не помістилося через переповнення (ліміт {Capacity}): {overflowRows}");
             }
+        }
+
+        static void CsvMenu()
+        {
+            if (!RequireAdmin()) return;
+            Console.WriteLine("=== Робота з CSV ===");
+            Console.WriteLine("1 — експорт талонів у records.csv\n2 — імпорт талонів із records.csv");
+            Console.Write("Ваш вибір: ");
+            string? choice = Console.ReadLine();
+            Console.WriteLine();
+
+            if (choice == "1") ExportCsv();
+            else if (choice == "2") ImportCsv();
+            else Console.WriteLine("Немає такого пункту.");
         }
 
         static bool HasActiveSpecialty()

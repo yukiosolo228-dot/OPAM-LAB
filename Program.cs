@@ -1169,6 +1169,199 @@ namespace Polyclinic
             }
         }
 
+        static string[] SplitCsvLine(string line, char sep)
+        {
+            string[] temp = new string[20];
+            int fieldCount = 0;
+            StringBuilder current = new StringBuilder();
+            bool inQuotes = false;
+
+            for (int i = 0; i < line.Length; i++)
+            {
+                char c = line[i];
+                if (inQuotes)
+                {
+                    if (c == '"')
+                    {
+                        if (i + 1 < line.Length && line[i + 1] == '"')
+                        {
+                            current.Append('"');
+                            i++;
+                        }
+                        else
+                        {
+                            inQuotes = false;
+                        }
+                    }
+                    else
+                    {
+                        current.Append(c);
+                    }
+                }
+                else
+                {
+                    if (c == '"')
+                    {
+                        inQuotes = true;
+                    }
+                    else if (c == sep)
+                    {
+                        if (fieldCount < temp.Length) temp[fieldCount++] = current.ToString();
+                        current.Clear();
+                    }
+                    else
+                    {
+                        current.Append(c);
+                    }
+                }
+            }
+
+            if (fieldCount < temp.Length) temp[fieldCount++] = current.ToString();
+            string[] result = new string[fieldCount];
+            for (int i = 0; i < fieldCount; i++) result[i] = temp[i];
+            return result;
+        }
+
+        static void ImportCsv()
+        {
+            if (!RequireAdmin()) return;
+
+            Console.WriteLine("Режим імпорту CSV:\n1 — додати до наявних записів\n2 — замінити все сховище");
+            int mode = ReadInt("Ваш вибір (1 або 2): ", 1, 2);
+            string path = PathTo("records.csv");
+
+            string[] lines;
+            try
+            {
+                lines = File.ReadAllLines(path, Encoding.UTF8);
+            }
+            catch (FileNotFoundException)
+            {
+                Console.WriteLine("Помилка: файл records.csv не знайдено.");
+                return;
+            }
+            catch (DirectoryNotFoundException)
+            {
+                Console.WriteLine("Помилка: папку з файлом не знайдено.");
+                return;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                Console.WriteLine("Помилка: немає прав на читання файлу records.csv.");
+                return;
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося прочитати файл: {e.Message}");
+                Console.WriteLine("Можливо, файл відкритий в іншій програмі.");
+                return;
+            }
+
+            if (lines.Length == 0)
+            {
+                Console.WriteLine("Файл records.csv порожній.");
+                return;
+            }
+
+            if (mode == 2)
+            {
+                count = 0;
+                nextId = 1;
+            }
+
+            int startIndex = 0;
+            string[] firstParts = SplitCsvLine(lines[0], CsvSeparator[0]);
+            if (firstParts.Length > 0 && !int.TryParse(firstParts[0].Trim(), out _))
+            {
+                startIndex = 1; // перший рядок є заголовком
+            }
+
+            int readRows = 0;
+            int acceptedRows = 0;
+            int rejectedRows = 0;
+            int overflowRows = 0;
+            string[] errors = new string[lines.Length];
+
+            for (int i = startIndex; i < lines.Length; i++)
+            {
+                if (lines[i].Trim().Length == 0) continue;
+                readRows++;
+
+                if (count >= Capacity)
+                {
+                    overflowRows++;
+                    continue;
+                }
+
+                string[] parts = SplitCsvLine(lines[i], CsvSeparator[0]);
+                if (parts.Length != 8)
+                {
+                    errors[rejectedRows++] = $"  рядок {i + 1}: полів {parts.Length} замість 8";
+                    continue;
+                }
+
+                if (!int.TryParse(parts[0].Trim(), out int id))
+                {
+                    errors[rejectedRows++] = $"  рядок {i + 1}: «{parts[0]}» не є числом";
+                    continue;
+                }
+
+                string ticketNum = Normalize(parts[1]);
+                string patient = Normalize(parts[2]);
+                if (ticketNum.Length == 0 || patient.Length == 0)
+                {
+                    errors[rejectedRows++] = $"  рядок {i + 1}: порожній номер талона або прізвище";
+                    continue;
+                }
+
+                if (!int.TryParse(parts[3].Trim(), out int specId))
+                {
+                    errors[rejectedRows++] = $"  рядок {i + 1}: код спеціальності «{parts[3]}» не є числом";
+                    continue;
+                }
+
+                if (!DateTime.TryParseExact(parts[5].Trim(), "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date))
+                {
+                    errors[rejectedRows++] = $"  рядок {i + 1}: дата «{parts[5]}» не існує або має невірний формат";
+                    continue;
+                }
+
+                if (!bool.TryParse(parts[7].Trim(), out bool isAttended))
+                {
+                    errors[rejectedRows++] = $"  рядок {i + 1}: значення явки «{parts[7]}» не є True/False";
+                    continue;
+                }
+
+                ids[count] = mode == 1 ? nextId : id;
+                ticketNumbers[count] = ticketNum;
+                patientNames[count] = patient;
+                specialtyIds[count] = specId;
+                rooms[count] = Normalize(parts[4]);
+                dates[count] = date;
+                times[count] = Normalize(parts[6]);
+                attended[count] = isAttended;
+                count++;
+
+                if (mode == 1) nextId++;
+                else if (id >= nextId) nextId = id + 1;
+                acceptedRows++;
+            }
+
+            if (acceptedRows > 0) hasUnsavedChanges = true;
+
+            Console.WriteLine($"\nПрочитано рядків: {readRows}");
+            Console.WriteLine($"Прийнято: {acceptedRows}");
+            Console.WriteLine($"Відкинуто: {rejectedRows}");
+            for (int i = 0; i < rejectedRows; i++)
+            {
+                Console.WriteLine(errors[i]);
+            }
+            if (overflowRows > 0)
+            {
+                Console.WriteLine($"Не помістилося через переповнення (ліміт {Capacity}): {overflowRows}");
+            }
+        }
+
         static bool HasActiveSpecialty()
         {
             for (int i = 0; i < catCount; i++)

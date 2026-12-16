@@ -56,6 +56,7 @@ namespace Polyclinic
 
                 ShowMenu();
                 string? choice = Console.ReadLine();
+                if (choice == null) break;
                 Console.WriteLine();
 
                 switch (choice)
@@ -177,6 +178,7 @@ namespace Polyclinic
             Console.WriteLine("1 — увійти\n2 — зареєструватися\n0 — вихід");
             Console.Write("Ваш вибір: ");
             string? choice = Console.ReadLine();
+            if (choice == null) return false;
             Console.WriteLine();
 
             if (choice == "1")
@@ -362,7 +364,7 @@ namespace Polyclinic
             string ticketNumber = ReadText("Номер талона (наприклад, Т-101): ", 2, 20, false);
             string patientName = ReadText("Прізвище пацієнта: ", 2, 60, true);
             int specialtyId = ReadActiveSpecialtyId();
-            string room = ReadText("Кабінет (наприклад, 204): ", 1, 10, false);
+            string room = ReadText("Кабінет (наприклад, 204): ", 1, 25, false);
             DateTime date = ReadDate("Дата прийому (дд.мм.рррр): ");
             string time = ReadTime("Час прийому (гг:хх): ");
             bool isAttended = ReadBool("Чи прийшов пацієнт (так/ні): ");
@@ -514,6 +516,7 @@ namespace Polyclinic
             Console.WriteLine("1 — показати всі спеціальності\n2 — додати спеціальність\n3 — вимкнути / увімкнути спеціальність");
             Console.Write("Ваш вибір: ");
             string? choice = Console.ReadLine();
+            if (choice == null) return;
             Console.WriteLine();
 
             if (choice == "1") PrintSpecialties();
@@ -597,6 +600,7 @@ namespace Polyclinic
             Console.WriteLine("1 — за частиною прізвища пацієнта\n2 — за діапазоном коду спеціальності\n3 — за всіма текстовими полями");
             Console.Write("Ваш вибір: ");
             string? choice = Console.ReadLine();
+            if (choice == null) return;
             Console.WriteLine();
 
             if (choice == "1") SearchByPatient();
@@ -721,7 +725,7 @@ namespace Polyclinic
             ticketNumbers[index] = EditText("Номер талона", ticketNumbers[index], 2, 20, false);
             patientNames[index] = EditText("Прізвище пацієнта", patientNames[index], 2, 60, true);
             specialtyIds[index] = EditSpecialtyId(specialtyIds[index]);
-            rooms[index] = EditText("Кабінет", rooms[index], 1, 10, false);
+            rooms[index] = EditText("Кабінет", rooms[index], 1, 25, false);
             dates[index] = EditDate("Дата (дд.мм.рррр)", dates[index]);
             times[index] = EditTime("Час (гг:хх)", times[index]);
             attended[index] = EditBool("Чи прийшов пацієнт (так/ні)", attended[index]);
@@ -1371,6 +1375,7 @@ namespace Polyclinic
             Console.WriteLine("1 — експорт талонів у records.csv\n2 — імпорт талонів із records.csv");
             Console.Write("Ваш вибір: ");
             string? choice = Console.ReadLine();
+            if (choice == null) return;
             Console.WriteLine();
 
             if (choice == "1") ExportCsv();

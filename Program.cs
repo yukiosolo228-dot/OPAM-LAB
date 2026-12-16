@@ -35,6 +35,7 @@ namespace Polyclinic
         static int nextUserId = 1;
         static int currentUserIndex = -1;
         static bool hasUnsavedChanges = false;
+        const string CsvSeparator = ";";
 
         static void Main(string[] args)
         {
@@ -1115,6 +1116,56 @@ namespace Polyclinic
             catch (IOException e)
             {
                 Console.WriteLine($"Помилка читання файлів: {e.Message}");
+            }
+        }
+
+        static string EscapeCsv(string? value)
+        {
+            if (value == null) return "";
+            bool needQuotes = value.Contains(CsvSeparator) || value.Contains("\"") || value.Contains("\n");
+            if (!needQuotes) return value;
+            return "\"" + value.Replace("\"", "\"\"") + "\"";
+        }
+
+        static void ExportCsv()
+        {
+            if (!RequireAdmin()) return;
+
+            string path = PathTo("records.csv");
+            string[] lines = new string[count + 1];
+            lines[0] = string.Join(CsvSeparator, "Номер", "Талон", "Прізвище", "Код спеціальності", "Кабінет", "Дата", "Час", "Прийшов");
+
+            for (int i = 0; i < count; i++)
+            {
+                lines[i + 1] = string.Join(CsvSeparator,
+                    ids[i].ToString(),
+                    EscapeCsv(ticketNumbers[i]),
+                    EscapeCsv(patientNames[i]),
+                    specialtyIds[i].ToString(),
+                    EscapeCsv(rooms[i]),
+                    dates[i].ToString("dd.MM.yyyy", CultureInfo.InvariantCulture),
+                    EscapeCsv(times[i]),
+                    attended[i].ToString());
+            }
+
+            try
+            {
+                File.WriteAllLines(path, lines, Encoding.UTF8);
+                Console.WriteLine($"Вивантажено записів у CSV: {count}");
+                Console.WriteLine($"Файл: {path}");
+            }
+            catch (DirectoryNotFoundException)
+            {
+                Console.WriteLine("Помилка: папку для збереження файлу не знайдено.");
+            }
+            catch (UnauthorizedAccessException)
+            {
+                Console.WriteLine("Помилка: немає прав на запис у файл records.csv.");
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося записати файл: {e.Message}");
+                Console.WriteLine("Можливо, файл відкритий в Excel.");
             }
         }
 
